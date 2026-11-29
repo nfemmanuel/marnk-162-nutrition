@@ -1,15 +1,11 @@
-"""The "what can I cook" page (NUT-29).
-
-The user types the ingredients they have and sees the recipes they can make,
-using match_recipes() from matching.py. The form is a GET, so the ingredients
-are in the page address and a reload shows the same results.
-"""
+"""Find recipes from typed ingredients or the logged-in user's kitchen."""
 
 import re
 
 from flask import Blueprint, render_template, request
-from flask_login import current_user
+from flask_login import current_user, login_required
 
+from .inventory_service import list_inventory_items
 from .matching import match_recipes
 from .saved_service import saved_recipe_ids
 
@@ -17,19 +13,34 @@ from .saved_service import saved_recipe_ids
 cook_bp = Blueprint("cook", __name__)
 
 
+def render_cook_page(text="", results=None, empty_message=None):
+    """Render the search form and results with the current user's saved recipes."""
+    saved_ids = saved_recipe_ids(current_user.id) if current_user.is_authenticated else set()
+    return render_template(
+        "cook.html", text=text, results=results, empty_message=empty_message, saved_ids=saved_ids
+    )
+
+
 @cook_bp.route("/cook")
 def cook():
-    """Show the form, and when ingredients are in the address the recipes that fit the ingredients."""
-    results = None
-    empty = False
-    text = ""
-    if "ingredients" in request.args:
-        text = request.args.get("ingredients", "")
-        have = [name.strip() for name in re.split(r"[,\n]", text) if name.strip()]
-        if have:
-            results = match_recipes(have)
-        else:
-            empty = True
+    """Show the search form and match any ingredients submitted through it."""
+    text = request.args.get("ingredients")
+    if text is None:
+        return render_cook_page()
 
-    saved_ids = saved_recipe_ids(current_user.id) if current_user.is_authenticated else set()
-    return render_template("cook.html", text=text, results=results, empty=empty, saved_ids=saved_ids)
+    have = [name.strip() for name in re.split(r"[,\n]", text) if name.strip()]
+    if not have:
+        return render_cook_page(text=text, empty_message="Enter at least one ingredient.")
+    return render_cook_page(text=text, results=match_recipes(have))
+
+
+@cook_bp.route("/cook/inventory")
+@login_required
+def cook_from_inventory():
+    """Find matches using the ingredients saved by the logged-in user."""
+    have = list_inventory_items(current_user.id)
+    if not have:
+        return render_cook_page(
+            empty_message="Your kitchen is empty. Add an ingredient in My Kitchen to find recipes."
+        )
+    return render_cook_page(text=", ".join(have), results=match_recipes(have))

@@ -1,4 +1,4 @@
-"""Tests for the "what can I cook" page (NUT-29).
+"""Tests for manual and My Kitchen recipe searches (NUT-29, NUT-44).
 
 Each test uses an in-memory database and Flask's test client, so it goes
 through the real route.
@@ -9,6 +9,7 @@ import unittest
 
 from app_flask.nutrition import create_app
 from app_flask.nutrition.db import db
+from app_flask.nutrition.inventory_service import add_inventory_item
 from app_flask.nutrition.models import Recipe, RecipeIngredient
 from app_flask.nutrition.user_service import create_user
 
@@ -49,6 +50,10 @@ class CookPageTest(unittest.TestCase):
         response = self.client.get("/cook", query_string={"ingredients": text})
         self.assertEqual(response.status_code, 200)
         return response.get_data(as_text=True)
+
+    def log_in(self, email):
+        """Start a session for an existing test user."""
+        self.client.post("/login", data={"email": email, "password": "secret123"})
 
     def test_get_shows_form(self):
         """The page loads with a form and no results."""
@@ -104,9 +109,52 @@ class CookPageTest(unittest.TestCase):
     def test_logged_in_sees_save_button(self):
         """A logged-in user gets a Save button on each result."""
         create_user("ana@example.com", "secret123")
-        self.client.post("/login", data={"email": "ana@example.com", "password": "secret123"})
+        self.log_in("ana@example.com")
         page = self.search("eggs, butter")
         self.assertEqual(page.count(">Save<"), 2)
+
+    def test_inventory_search_requires_login(self):
+        response = self.client.get("/cook/inventory")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.location.startswith("/login?"))
+
+    def test_inventory_search_uses_only_the_logged_in_users_ingredients(self):
+        ana = create_user("ana@example.com", "secret123")
+        ben = create_user("ben@example.com", "secret123")
+        add_inventory_item(ana.id, "butter")
+        add_inventory_item(ben.id, "flour")
+        add_inventory_item(ben.id, "milk")
+
+        self.log_in(ana.email)
+        response = self.client.get("/cook/inventory", query_string={"ingredients": "flour"})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Omelette", response.data)
+        self.assertNotIn(b"Pancakes", response.data)
+        self.assertIn(b"butter</textarea>", response.data)
+        self.assertIn(b'action="/cook"', response.data)
+        self.assertIn(b">Save<", response.data)
+
+        self.client.post("/logout")
+        self.log_in(ben.email)
+        response = self.client.get("/cook/inventory")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Pancakes", response.data)
+        self.assertNotIn(b"Omelette", response.data)
+        self.assertIn(b"Still needed: eggs</p>", response.data)
+
+    def test_empty_kitchen_message_when_another_user_has_ingredients(self):
+        create_user("ana@example.com", "secret123")
+        ben = create_user("ben@example.com", "secret123")
+        add_inventory_item(ben.id, "eggs")
+
+        self.log_in("ana@example.com")
+        response = self.client.get("/cook/inventory")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Your kitchen is empty", response.data)
+        self.assertNotIn(b"Omelette", response.data)
+        self.assertNotIn(b"Pancakes", response.data)
 
 
 if __name__ == "__main__":
