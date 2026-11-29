@@ -96,3 +96,16 @@ class SavedRecipe(db.Model):
     created_at = db.Column(
         db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc)
     )
+
+
+class InventoryItem(db.Model):
+    """A free-form ingredient in a user's kitchen inventory.
+
+    The two-column key lets different users save the same ingredient
+    while keeping each user's list unique.
+    """
+
+    __tablename__ = "inventory_items"
+
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), primary_key=True)
+    name = db.Column(db.String(120), primary_key=True)
