@@ -1,8 +1,8 @@
 """The "what can I cook" page (NUT-29).
 
 The user types the ingredients they have and sees the recipes they can make,
-using match_recipes() from matching.py. The form is a POST, so the ingredients
-are not saved in the page address.
+using match_recipes() from matching.py. The form is a GET, so the ingredients
+are in the page address and a reload shows the same results.
 """
 
 import re
@@ -17,14 +17,14 @@ from .saved_service import saved_recipe_ids
 cook_bp = Blueprint("cook", __name__)
 
 
-@cook_bp.route("/cook", methods=["GET", "POST"])
+@cook_bp.route("/cook")
 def cook():
-    """Show the form, and on a POST the recipes that fit the ingredients."""
+    """Show the form, and when ingredients are in the address the recipes that fit the ingredients."""
     results = None
     empty = False
     text = ""
-    if request.method == "POST":
-        text = request.form.get("ingredients", "")
+    if "ingredients" in request.args:
+        text = request.args.get("ingredients", "")
         have = [name.strip() for name in re.split(r"[,\n]", text) if name.strip()]
         if have:
             results = match_recipes(have)

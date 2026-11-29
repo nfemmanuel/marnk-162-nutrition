@@ -6,8 +6,8 @@
 <main class="home">
   <h2>Eat well, feel well.</h2>
   <p class="home-description">Simple tools to help you make mindful nutrition choices.</p>
-  <nav class="home-links" aria-label="Account">
-    <a class="home-link" href="/cook">What can I cook?</a>
+  <nav class="home-links" aria-label="Primary">
+    <a class="home-link" href="{{ url_for('cook.cook') }}">What can I cook?</a>
     <a class="home-link" href="/login">Log in</a>
     <a class="home-link home-link-secondary" href="/register">Register</a>
   </nav>
