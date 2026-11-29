@@ -45,8 +45,8 @@ class CookPageTest(unittest.TestCase):
         self.context.pop()
 
     def search(self, text):
-        """Submit the form with this text and return the page as text."""
-        response = self.client.post("/cook", data={"ingredients": text})
+        """Search with this text in the page address and return the page as text."""
+        response = self.client.get("/cook", query_string={"ingredients": text})
         self.assertEqual(response.status_code, 200)
         return response.get_data(as_text=True)
 
@@ -57,6 +57,7 @@ class CookPageTest(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("<form", page)
         self.assertIn('name="ingredients"', page)
+        self.assertIn('method="get"', page)
         self.assertNotIn("Omelette", page)
 
     def test_results_best_first_with_missing(self):
@@ -67,6 +68,16 @@ class CookPageTest(unittest.TestCase):
         self.assertLess(page.index("Omelette"), page.index("Pancakes"))
         self.assertIn("milk", page)
         self.assertIn("flour", page)
+
+    def test_search_keeps_typed_text(self):
+        """The typed ingredients stay in the box after a search."""
+        page = self.search("eggs, butter")
+        self.assertIn("eggs, butter</textarea>", page)
+
+    def test_post_not_allowed(self):
+        """Searching is a GET only, so a POST is refused."""
+        response = self.client.post("/cook", data={"ingredients": "eggs"})
+        self.assertEqual(response.status_code, 405)
 
     def test_newline_separated(self):
         """Ingredients can be separated by new lines."""
