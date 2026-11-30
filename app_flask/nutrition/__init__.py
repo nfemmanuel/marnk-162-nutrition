@@ -12,6 +12,7 @@ from .auth import auth_blueprint, login_manager
 from .cook import cook_bp
 from .db import db, init_db_command
 from .home import home_bp
+from .inventory import inventory_blueprint
 from .macros import seed_ingredients_command
 from .saved import saved_blueprint
 from .seed import seed_recipes_command
@@ -44,6 +45,7 @@ def create_app(test_config=None):
     app.register_blueprint(home_bp)
     app.register_blueprint(cook_bp)
     app.register_blueprint(saved_blueprint)
+    app.register_blueprint(inventory_blueprint)
 
     # Temporary route so we can check the app starts (home page story replaces this)
     @app.route("/hello")
