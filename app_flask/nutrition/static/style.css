@@ -49,3 +49,21 @@ footer {
     background: #e8f0eb;
     color: #245c45;
 }
+
+/* My kitchen: each ingredient on one line with a small Remove button */
+.inventory li {
+    align-items: center;
+    display: flex;
+    gap: 1rem;
+    justify-content: space-between;
+}
+
+.inventory form,
+.inventory button {
+    margin: 0;
+    width: auto;
+}
+
+.inventory button {
+    padding: 0.25rem 0.75rem;
+}
