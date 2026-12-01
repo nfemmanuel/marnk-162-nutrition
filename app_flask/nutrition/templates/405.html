@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}Method not allowed{% endblock %}
+
+{% block content %}
+<main class="error-page">
+  <h2>That action isn't allowed</h2>
+  <p>Please use the page's available options.</p>
+  <a href="{{ url_for('home.index') }}">Return to the home page</a>
+</main>
+{% endblock %}
