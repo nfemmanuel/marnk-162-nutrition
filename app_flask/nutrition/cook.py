@@ -6,6 +6,7 @@ are in the page address and a reload shows the same results.
 """
 
 import re
+import string
 
 from flask import Blueprint, render_template, request
 from flask_login import current_user
@@ -16,6 +17,15 @@ from .saved_service import saved_recipe_ids
 
 cook_bp = Blueprint("cook", __name__)
 
+# A number or fraction at the start ("2", "1/2", "0.5"), then an optional unit
+QUANTITY = re.compile(r"^\d+(?:[./]\d+)?\s*(?:(?:kg|g|ml|l|oz|lb|cups?|tbsp|tsp)\b)?\s*")
+
+
+def tidy(name):
+    """Return a typed name without punctuation at either end or a quantity in front."""
+    edge = string.punctuation + string.whitespace
+    return QUANTITY.sub("", name.strip(edge), count=1).strip(edge)
+
 
 @cook_bp.route("/cook")
 def cook():
@@ -25,7 +35,7 @@ def cook():
     text = ""
     if "ingredients" in request.args:
         text = request.args.get("ingredients", "")
-        have = [name.strip() for name in re.split(r"[,\n]", text) if name.strip()]
+        have = [tidy(name) for name in re.split(r"[,;\n]", text) if tidy(name)]
         if have:
             results = match_recipes(have)
         else:
