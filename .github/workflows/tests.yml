@@ -2,8 +2,14 @@ name: Tests
 
 on:
     pull_request:
+        types: [opened, synchronize, reopened, labeled]
     push:
         branches: [main]
+
+# A new run for the same PR cancels the older one, so a run queued for an offline tablet is replaced when the label is added
+concurrency:
+    group: tests-${{ github.event.pull_request.number || github.ref }}
+    cancel-in-progress: true
 
 jobs:
     test:
@@ -11,7 +17,8 @@ jobs:
         # The PC runner was blocked by Windows Application Control.
         # Only PRs from branches in this repo run here, never PRs from forks.
         if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
-        runs-on: [self-hosted, nf-tablet]
+        # Fallback: add the "ci-hosted" label to a PR to run the same job on a GitHub-hosted runner when the tablet is offline
+        runs-on: ${{ (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci-hosted')) && 'ubuntu-latest' || fromJSON('["self-hosted","nf-tablet"]') }}
         defaults:
             run:
                 shell: bash
