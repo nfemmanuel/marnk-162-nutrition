@@ -73,7 +73,7 @@ After the tasks: would you use it, and what would you add?
 
 | Finding | Seen in | Change | Ticket |
 |---|---|---|---|
-| Spaces between ingredients find nothing | T2 | Also split on spaces when there are no commas, or tell the user to use commas when nothing matches | TODO (new ticket, close to bug hunt F6) |
+| Spaces between ingredients find nothing | T2 | Also split on spaces when there are no commas, or tell the user to use commas when nothing matches | NUT-53 (#95), with bug hunt F6 |
 | Purpose unclear; "What can I cook?" misread | T1, T2 | One line on the home page saying what the app does, and clearer wording for the link and page title | TODO (new ticket) |
 | Typing ingredients is slow | T1 | Suggest names from the `ingredients` table while typing, or a pick list of common items | TODO (new ticket) |
 | No cooking steps, source or picture | T1 | Show steps, the source link and the photo | NUT-49 (Full recipes) |
