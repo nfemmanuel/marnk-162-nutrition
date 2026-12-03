@@ -52,7 +52,7 @@ After the tasks: would you use it, and what would you add?
 |---|---|---|
 | 1. What the app does | No | "Something to do with nutrition." From the "What can I cook?" link T2 expected a page of recipes, not a place to type their own food. |
 | 2. Register | Done | No problems mentioned. |
-| 3. Find a recipe | Failed | Tried several times, last with "chicken onion rice". Every time the page said "No recipes yet for those ingredients." |
+| 3. Find a recipe | Failed | Tried several lists, all separated with commas (T2 sent screenshots), for example "greek yogurt, chicken breasts, Italian seasoning, pasta, onions, carrots, potatoes". Every time the page said "No recipes yet for those ingredients." |
 | 4. Save it | Not possible | No recipe to save. |
 | 5. Find it again | Not possible | Nothing saved. |
 
@@ -64,7 +64,7 @@ After the tasks: would you use it, and what would you add?
 
 ### What went wrong
 
-- **Ingredients separated by spaces find nothing.** The box splits only on commas and new lines (`cook.py`), so "chicken onion rice" is one ingredient called "chicken onion rice", and nothing matches it. The placeholder shows commas, but T2 didn't notice them. This is the biggest problem: T2 never reached a recipe.
+- **Ordinary fridge lists find no recipes.** We re-ran T2's lists on the same 40 seeded recipes and got 0 results, and "chicken, onion, rice" also gives 0. A recipe shows only if at most 2 of its ingredients are missing (`MAX_MISSING` in `matching.py`), but the median recipe needs 7 ingredients that aren't staples or spices. So a user has to type most of one specific recipe to see anything. The closest for T2's second list was Sweet potato salad, 3 missing. #83 (plurals) doesn't change these results. This is the biggest problem: T2 never reached a recipe.
 - **"What can I cook?" doesn't explain the page.** T2 expected a list of recipes, not a box to type their own food.
 - **The purpose of the app is unclear**, the same as for T1.
 - **Why use this over ChatGPT?** T2 didn't see a reason. The app needs to show what it does better, for example using what's already saved in My Kitchen.
@@ -73,7 +73,7 @@ After the tasks: would you use it, and what would you add?
 
 | Finding | Seen in | Change | Ticket |
 |---|---|---|---|
-| Spaces between ingredients find nothing | T2 | Also split on spaces when there are no commas, or tell the user to use commas when nothing matches | NUT-53 (#95), with bug hunt F6 |
+| Ordinary fridge lists find no recipes | T2 | Show the closest recipes even when more than 2 are missing (sorted by fewest missing), and/or seed more recipes | NUT-53 (#95) |
 | Purpose unclear; "What can I cook?" misread | T1, T2 | One line on the home page saying what the app does, and clearer wording for the link and page title | TODO (new ticket) |
 | Typing ingredients is slow | T1 | Suggest names from the `ingredients` table while typing, or a pick list of common items | TODO (new ticket) |
 | No cooking steps, source or picture | T1 | Show steps, the source link and the photo | NUT-49 (Full recipes) |
