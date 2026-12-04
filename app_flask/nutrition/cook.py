@@ -13,11 +13,16 @@ from .saved_service import saved_recipe_ids
 cook_bp = Blueprint("cook", __name__)
 
 
-def render_cook_page(text="", results=None, empty_message=None):
+def render_cook_page(text="", results=None, empty_message=None, from_inventory=False):
     """Render the search form and results with the current user's saved recipes."""
     saved_ids = saved_recipe_ids(current_user.id) if current_user.is_authenticated else set()
     return render_template(
-        "cook.html", text=text, results=results, empty_message=empty_message, saved_ids=saved_ids
+        "cook.html",
+        text=text,
+        results=results,
+        empty_message=empty_message,
+        saved_ids=saved_ids,
+        from_inventory=from_inventory,
     )
 
 
@@ -40,7 +45,7 @@ def cook_from_inventory():
     """Find matches using the ingredients saved by the logged-in user."""
     have = list_inventory_items(current_user.id)
     if not have:
-        return render_cook_page(
-            empty_message="Your kitchen is empty. Add an ingredient in My Kitchen to find recipes."
-        )
-    return render_cook_page(text=", ".join(have), results=match_recipes(have))
+        return render_cook_page(from_inventory=True)
+    return render_cook_page(
+        text=", ".join(have), results=match_recipes(have), from_inventory=True
+    )

@@ -65,6 +65,12 @@ class InventoryPageTest(unittest.TestCase):
 
         self.assertIn(b"Your kitchen is empty", page.data)
 
+    def test_find_recipes_link(self):
+        """Find recipes opens the search that uses the logged-in user's kitchen."""
+        page = self.client.get("/inventory")
+
+        self.assertIn(b'<a href="/cook/inventory">Find recipes</a>', page.data)
+
     def test_page_needs_login(self):
         """A logged-out visitor is sent to the login page."""
         self.client.post("/logout")

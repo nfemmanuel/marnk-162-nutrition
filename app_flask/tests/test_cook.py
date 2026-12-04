@@ -78,6 +78,7 @@ class CookPageTest(unittest.TestCase):
         """The typed ingredients stay in the box after a search."""
         page = self.search("eggs, butter")
         self.assertIn("eggs, butter</textarea>", page)
+        self.assertNotIn("Using ingredients from My Kitchen", page)
 
     def test_post_not_allowed(self):
         """Searching is a GET only, so a POST is refused."""
@@ -114,12 +115,14 @@ class CookPageTest(unittest.TestCase):
         self.assertEqual(page.count(">Save<"), 2)
 
     def test_inventory_search_requires_login(self):
+        """A guest must log in to search from a saved kitchen."""
         response = self.client.get("/cook/inventory")
 
         self.assertEqual(response.status_code, 302)
         self.assertTrue(response.location.startswith("/login?"))
 
     def test_inventory_search_uses_only_the_logged_in_users_ingredients(self):
+        """Switching accounts changes the matches to the new user's ingredients."""
         ana = create_user("ana@example.com", "secret123")
         ben = create_user("ben@example.com", "secret123")
         add_inventory_item(ana.id, "butter")
@@ -132,6 +135,7 @@ class CookPageTest(unittest.TestCase):
         self.assertIn(b"Omelette", response.data)
         self.assertNotIn(b"Pancakes", response.data)
         self.assertIn(b"butter</textarea>", response.data)
+        self.assertIn(b"Using ingredients from My Kitchen", response.data)
         self.assertIn(b'action="/cook"', response.data)
         self.assertIn(b">Save<", response.data)
 
@@ -144,6 +148,7 @@ class CookPageTest(unittest.TestCase):
         self.assertIn(b"Still needed: eggs</p>", response.data)
 
     def test_empty_kitchen_message_when_another_user_has_ingredients(self):
+        """An empty kitchen points back to My Kitchen even when another user has food."""
         create_user("ana@example.com", "secret123")
         ben = create_user("ben@example.com", "secret123")
         add_inventory_item(ben.id, "eggs")
@@ -153,8 +158,20 @@ class CookPageTest(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"Your kitchen is empty", response.data)
+        self.assertIn(b'Add an ingredient in <a href="/inventory">My Kitchen</a>', response.data)
         self.assertNotIn(b"Omelette", response.data)
         self.assertNotIn(b"Pancakes", response.data)
+
+    def test_kitchen_with_only_salt_has_no_matches(self):
+        """A kitchen with only a staple gets the no-matches message."""
+        ana = create_user("ana@example.com", "secret123")
+        add_inventory_item(ana.id, "salt")
+        self.log_in(ana.email)
+
+        page = self.client.get("/cook/inventory")
+
+        self.assertIn(b"No recipes yet", page.data)
+        self.assertNotIn(b"Your kitchen is empty", page.data)
 
 
 if __name__ == "__main__":
