@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Delete account{% endblock %}
+
+{% block content %}
+  <h2>Delete your account</h2>
+  <p>This permanently deletes:</p>
+  <ul>
+    <li>your account ({{ current_user.email }})</li>
+    <li>your saved recipes</li>
+    <li>the ingredients in My kitchen</li>
+  </ul>
+  <p>You can't undo this.</p>
+
+  <form action="{{ url_for('auth.delete_account') }}" method="post">
+    <label for="password">Enter your password to confirm</label>
+    <input type="password" id="password" name="password" required>
+    <button type="submit">Delete my account</button>
+  </form>
+  <p><a href="{{ url_for('auth.account') }}">Cancel and keep my account</a></p>
+{% endblock %}
