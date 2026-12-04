@@ -28,6 +28,14 @@ class User(UserMixin, db.Model):
     def check_password(self, password):
         return check_password_hash(self.password_hash, password)
 
+    def get_id(self):
+        """Return the ID Flask-Login keeps in the session: "<id>:<email>".
+
+        SQLite can give a deleted user's ID to the next new user, so the
+        email is kept too and checked when the session is loaded (NUT-57).
+        """
+        return f"{self.id}:{self.email}"
+
 
 class Recipe(db.Model):
     __tablename__ = "recipes"
