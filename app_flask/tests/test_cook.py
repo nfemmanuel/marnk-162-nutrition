@@ -106,10 +106,10 @@ class CookPageTest(unittest.TestCase):
         self.assertIn("Pancakes", page)
 
     def test_metric_unit_is_ignored(self):
-        """"200g chicken" is just chicken."""
+        """"200g chicken" and "200G chicken" are just chicken."""
         add_recipe("Chicken Rice", ["Chicken", "Rice"])
-        page = self.search("200g chicken")
-        self.assertIn("Chicken Rice", page)
+        for typed in ("200g chicken", "200G chicken"):
+            self.assertIn("Chicken Rice", self.search(typed), typed)
 
     def test_tidy_leaves_plain_name_alone(self):
         """A name with no quantity or punctuation is unchanged."""
