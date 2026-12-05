@@ -22,10 +22,17 @@
   </nav>
 </header>
 
-<section class="content">
+{# This macro is a reusable template function that displays messages from
+   Flask's flash(). Login and registration call it inside their forms and
+   supply an empty flash_messages block so each message appears once. #}
+{% macro render_flash_messages() %}
   {% for message in get_flashed_messages() %}
     <p class="flash">{{ message }}</p>
   {% endfor %}
+{% endmacro %}
+
+<section class="content">
+  {% block flash_messages %}{{ render_flash_messages() }}{% endblock %}
   {% block content %}{% endblock %}
 </section>
 

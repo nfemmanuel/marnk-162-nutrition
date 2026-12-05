@@ -49,6 +49,19 @@ class AuthTest(unittest.TestCase):
         )
         self.assertNotEqual(saved_user.password_hash, "secret123")
 
+    def test_register_explains_missing_fields(self):
+        for email, password in (("", "secret123"), ("ana@example.com", "")):
+            with self.subTest(email=email):
+                response = self.client.post(
+                    "/register", data={"email": email, "password": password}
+                )
+
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(b"Email and password are required.", response.data)
+                self.assertIn(f'value="{email}"'.encode(), response.data)
+
+        self.assertIsNone(db.session.execute(db.select(User)).scalar_one_or_none())
+
     def test_register_rejects_short_password(self):
         registration_response = self.client.post(
             "/register",
@@ -60,7 +73,17 @@ class AuthTest(unittest.TestCase):
             b"Password must be at least 8 characters.",
             registration_response.data,
         )
+        self.assertIn(b'value="ana@example.com"', registration_response.data)
+        self.assertNotIn(b'value="short"', registration_response.data)
         self.assertIsNone(db.session.execute(db.select(User)).scalar_one_or_none())
+
+        corrected_response = self.client.post(
+            "/register",
+            data={"email": "ana@example.com", "password": "secret123"},
+        )
+
+        self.assertEqual(corrected_response.status_code, 302)
+        self.assertEqual(corrected_response.headers["Location"], "/login")
 
     def test_register_rejects_invalid_email(self):
         registration_response = self.client.post(
@@ -73,6 +96,8 @@ class AuthTest(unittest.TestCase):
         self.assertIn(
             b"Enter a valid email address.", registration_response.data
         )
+        self.assertIn(b'value="123@1"', registration_response.data)
+        self.assertNotIn(b'value="secret123"', registration_response.data)
         self.assertIsNone(db.session.execute(db.select(User)).scalar_one_or_none())
 
     def test_register_rejects_existing_email_regardless_of_case(self):
@@ -90,6 +115,8 @@ class AuthTest(unittest.TestCase):
             b"An account with that email already exists.",
             registration_response.data,
         )
+        self.assertIn(b'value="  ANA@EXAMPLE.COM "', registration_response.data)
+        self.assertNotIn(b'value="new-password"', registration_response.data)
         self.assertEqual(len(saved_users), 1)
         self.assertTrue(saved_users[0].check_password("original-password"))
 
@@ -111,19 +138,32 @@ class AuthTest(unittest.TestCase):
     def test_login_with_incorrect_password(self):
         create_user("ana@example.com", "secret123")
 
-        login_response = self.client.post(
-            "/login",
-            data={"email": "ana@example.com", "password": "wrong"},
-            follow_redirects=True,
-        )
+        message = b"Incorrect email or password."
 
-        self.assertEqual(login_response.status_code, 200)
-        self.assertIn(b"Incorrect email or password.", login_response.data)
-        account_response = self.client.get("/account")
-        self.assertEqual(account_response.status_code, 302)
-        self.assertEqual(
-            account_response.headers["Location"], "/login?next=%2Faccount"
+        for email in ("ana@example.com", "unknown@example.com"):
+            with self.subTest(email=email):
+                failed_login = self.client.post(
+                    "/login", data={"email": email, "password": "wrong"}
+                )
+
+                self.assertEqual(failed_login.status_code, 200)
+                form_start = failed_login.data.index(b"<form")
+                form_end = failed_login.data.index(b"</form>", form_start)
+                self.assertIn(message, failed_login.data[form_start:form_end])
+                self.assertEqual(failed_login.data.count(message), 1)
+
+                account_response = self.client.get("/account")
+                self.assertEqual(account_response.status_code, 302)
+                self.assertEqual(
+                    account_response.headers["Location"], "/login?next=%2Faccount"
+                )
+
+        corrected_login = self.client.post(
+            "/login",
+            data={"email": "ana@example.com", "password": "secret123"},
         )
+        self.assertEqual(corrected_login.status_code, 302)
+        self.assertEqual(self.client.get("/account").status_code, 200)
 
     def test_logout(self):
         create_user("ana@example.com", "secret123")

@@ -1,10 +1,12 @@
 {% extends "base.html" %}
 
 {% block title %}Log in{% endblock %}
+{% block flash_messages %}{% endblock %}
 
 {% block content %}
   <h2>Log in</h2>
-  <form method="post">
+  <form method="post" class="auth-form">
+    {{ render_flash_messages() }}
     <label for="email">Email</label>
     <input
       id="email"
