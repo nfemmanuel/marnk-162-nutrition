@@ -13,7 +13,12 @@ class AppConfigTest(unittest.TestCase):
     def create_test_app(self, environment):
         with patch.dict(os.environ, environment, clear=True):
             return create_app(
-                {"TESTING": True, "SQLALCHEMY_DATABASE_URI": "sqlite://"}
+                {
+                    "TESTING": True,
+                    "SQLALCHEMY_DATABASE_URI": "sqlite://",
+                    # These tests POST directly to login. CSRF has its own tests.
+                    "WTF_CSRF_ENABLED": False,
+                }
             )
 
     def sign_in(self, app, origin):

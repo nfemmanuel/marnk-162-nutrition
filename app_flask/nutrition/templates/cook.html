@@ -8,6 +8,19 @@
   <form method="get">
     <label for="ingredients">Ingredients you have (separate with commas or new lines)</label>
     <textarea id="ingredients" name="ingredients" rows="4" placeholder="chicken, onion, rice">{{ text }}</textarea>
+    {% if ingredient_options %}
+      <details{% if picked %} open{% endif %}>
+        <summary>Pick ingredients from a list</summary>
+        <div class="ingredient-options">
+          {% for name in ingredient_options %}
+            <label>
+              <input type="checkbox" name="picked" value="{{ name }}"{% if name in picked %} checked{% endif %}>
+              {{ name }}
+            </label>
+          {% endfor %}
+        </div>
+      </details>
+    {% endif %}
     <button type="submit">Find recipes</button>
   </form>
 
