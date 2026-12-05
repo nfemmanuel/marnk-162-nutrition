@@ -28,7 +28,7 @@ class CookPageTest(unittest.TestCase):
     def setUp(self):
         """Make a test app with an in-memory database and two recipes."""
         self.app = create_app(
-            {"TESTING": True, "SECRET_KEY": "test", "SQLALCHEMY_DATABASE_URI": "sqlite://"}
+            {"TESTING": True, "SECRET_KEY": "test", "SQLALCHEMY_DATABASE_URI": "sqlite://", "WTF_CSRF_ENABLED": False}
         )
         self.context = self.app.app_context()
         self.context.push()
