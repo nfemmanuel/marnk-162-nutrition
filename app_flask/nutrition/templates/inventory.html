@@ -7,8 +7,18 @@
   <p><a href="{{ url_for('cook.cook_from_inventory') }}">Find recipes</a></p>
 
   <form action="{{ url_for('inventory.add') }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label for="ingredients">Add ingredients (separate them with commas or new lines)</label>
     <textarea id="ingredients" name="ingredients" rows="3"></textarea>
+    {% if ingredient_options %}
+      <label for="picked-ingredient">Pick one ingredient (start typing for suggestions)</label>
+      <input type="text" id="picked-ingredient" name="picked" list="ingredient-options">
+      <datalist id="ingredient-options">
+        {% for name in ingredient_options %}
+          <option value="{{ name }}">
+        {% endfor %}
+      </datalist>
+    {% endif %}
     <button type="submit">Add</button>
   </form>
 
@@ -18,6 +28,7 @@
         <li>
           {{ name }}
           <form action="{{ url_for('inventory.remove') }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="name" value="{{ name }}">
             <button type="submit">Remove</button>
           </form>

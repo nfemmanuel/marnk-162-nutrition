@@ -1,16 +1,27 @@
-"""Find recipes from typed ingredients or the logged-in user's kitchen."""
+"""Find recipes from typed ingredients, checked choices, or the logged-in user's kitchen."""
 
 import re
+import string
 
 from flask import Blueprint, render_template, request
 from flask_login import current_user, login_required
 
 from .inventory_service import list_inventory_items
+from .ingredient_service import list_ingredient_names
 from .matching import match_recipes
 from .saved_service import saved_recipe_ids
 
 
 cook_bp = Blueprint("cook", __name__)
+
+# A number or fraction at the start ("2", "1/2", "0.5"), then an optional unit
+QUANTITY = re.compile(r"^\d+(?:\s+\d+/\d+|[./]\d+)?\s*(?:(?:kg|g|ml|l|oz|lb|cups?|tbsp|tsp)\b)?\s*", re.IGNORECASE)
+
+
+def tidy(name):
+    """Return a typed name without punctuation at either end or a quantity in front."""
+    edge = string.punctuation + string.whitespace
+    return QUANTITY.sub("", name.strip(edge), count=1).strip(edge)
 
 
 def render_cook_page(text="", results=None, empty_message=None, from_inventory=False):
@@ -28,15 +39,28 @@ def render_cook_page(text="", results=None, empty_message=None, from_inventory=F
 
 @cook_bp.route("/cook")
 def cook():
-    """Show the search form and match any ingredients submitted through it."""
-    text = request.args.get("ingredients")
-    if text is None:
-        return render_cook_page()
+    """Search for recipes using the visitor's typed and selected ingredients."""
+    ingredient_options = list_ingredient_names()
+    picked = set(ingredient_options).intersection(request.args.getlist("picked"))
+    text = request.args.get("ingredients", "")
+    results = None
+    empty_message = None
 
-    have = [name.strip() for name in re.split(r"[,\n]", text) if name.strip()]
-    if not have:
-        return render_cook_page(text=text, empty_message="Enter at least one ingredient.")
-    return render_cook_page(text=text, results=match_recipes(have))
+    if "ingredients" in request.args or picked:
+        have = []
+        for name in re.split(r"[,;\n]", text):
+            cleaned = tidy(name)
+            if cleaned:
+                have.append(cleaned)
+        have.extend(picked)
+        if have:
+            results = match_recipes(have)
+        else:
+            empty_message = "Enter at least one ingredient."
+
+    return render_cook_page(
+        ingredient_options, picked=picked, text=text, results=results, empty_message=empty_message
+    )
 
 
 @cook_bp.route("/cook/inventory")
@@ -44,8 +68,9 @@ def cook():
 def cook_from_inventory():
     """Find matches using the ingredients saved by the logged-in user."""
     have = list_inventory_items(current_user.id)
-    if not have:
-        return render_cook_page(from_inventory=True)
     return render_cook_page(
-        text=", ".join(have), results=match_recipes(have), from_inventory=True
+        list_ingredient_names(),
+        text=", ".join(have),
+        results=match_recipes(have) if have else None,
+        from_inventory=True,
     )
