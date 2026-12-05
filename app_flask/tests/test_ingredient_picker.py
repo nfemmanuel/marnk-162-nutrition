@@ -1,6 +1,7 @@
 """Exercise ingredient suggestions and selections through the forms' endpoints."""
 
 import unittest
+from unittest.mock import patch
 
 from app_flask.nutrition import create_app
 from app_flask.nutrition.db import db
@@ -70,6 +71,16 @@ class IngredientPickerTest(unittest.TestCase):
         self.assertIn(b"Chicken Rice", response.data)
         self.assertIn(b"You have everything.", response.data)
         self.assertIn(b"rice</textarea>", response.data)
+
+    def test_picks_skip_the_reader(self):
+        """Only typed names go through read(); picks are catalogue names already (NUT-60)."""
+        with patch("app_flask.nutrition.cook.read", return_value=(["rice"], [])) as reader:
+            response = self.client.get(
+                "/cook", query_string={"ingredients": "rice", "picked": "chicken"}
+            )
+        reader.assert_called_once_with(["rice"])
+        self.assertIn(b"We read: rice, chicken", response.data)
+        self.assertIn(b"You have everything.", response.data)
 
     def test_cook_ignores_picks_outside_the_catalogue(self):
         with self.app.app_context():

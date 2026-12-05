@@ -12,6 +12,7 @@ from flask_login import current_user
 
 from .ingredient_service import list_ingredient_names
 from .matching import match_recipes
+from .reading import read
 from .saved_service import saved_recipe_ids
 
 
@@ -36,11 +37,16 @@ def cook():
     results = None
     empty = False
     text = ""
+    have, unknown = [], []
     if "ingredients" in request.args or picked:
         text = request.args.get("ingredients", "")
-        have = [tidy(name) for name in re.split(r"[,;\n]", text) if tidy(name)]
-        have.extend(picked)
-        if have:
+        typed = [tidy(name) for name in re.split(r"[,;\n]", text) if tidy(name)]
+        if typed or picked:
+            # Only the typed names we could read are matched (NUT-60)
+            if typed:
+                have, unknown = read(typed)
+            # Picks are already catalogue names, so they skip read()
+            have.extend(sorted(picked))
             results = match_recipes(have)
         else:
             empty = True
@@ -52,6 +58,8 @@ def cook():
         results=results,
         empty=empty,
         saved_ids=saved_ids,
+        have=have,
+        unknown=unknown,
         ingredient_options=ingredient_options,
         picked=picked,
     )

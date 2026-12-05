@@ -145,6 +145,65 @@ class CookPageTest(unittest.TestCase):
         page = self.search("eggs, butter")
         self.assertEqual(page.count(">Save<"), 2)
 
+    # NUT-60: read what the user typed as one of our ingredient names
+
+    def test_filler_words_are_dropped(self):
+        """"fresh eggs" is read as eggs."""
+        page = self.search("fresh eggs")
+        self.assertIn("Omelette", page)
+        self.assertIn("We read: eggs", page)
+
+    def test_close_typo_is_corrected(self):
+        """"chiken" is read as chicken."""
+        add_recipe("Chicken Rice", ["Chicken", "Rice"])
+        page = self.search("chiken")
+        self.assertIn("Chicken Rice", page)
+        self.assertIn("We read: chicken", page)
+
+    def test_synonym_is_mapped(self):
+        """"zucchini" is read as courgettes, the name our recipes use."""
+        add_recipe("Courgette Bake", ["Courgettes", "Cheese"])
+        page = self.search("zucchini")
+        self.assertIn("Courgette Bake", page)
+        self.assertIn("We read: courgettes", page)
+
+    def test_unknown_name_is_reported(self):
+        """A name we can't read is listed and not used, and the others still match."""
+        page = self.search("eggs, xyzzy")
+        self.assertIn("Omelette", page)
+        self.assertIn("We read: eggs", page)
+        self.assertIn("We couldn't read: xyzzy", page)
+
+    def test_only_unknown_names_find_nothing(self):
+        """If nothing can be read, the page says so instead of asking for input."""
+        page = self.search("xyzzy")
+        self.assertIn("We couldn't read: xyzzy", page)
+        self.assertIn("No recipes yet", page)
+
+    def test_short_real_word_is_not_changed(self):
+        """"pear" is not turned into "pea" (Alex's review)."""
+        add_recipe("Pea Soup", ["Peas", "Ham"])
+        page = self.search("pear")
+        self.assertNotIn("Pea Soup", page)
+        self.assertIn("We couldn't read: pear", page)
+
+    def test_bell_pepper_is_not_read_as_belly(self):
+        """"bell" is not turned into "belly" (Alex's review)."""
+        add_recipe("Pork Belly", ["Pork Belly", "Pepper"])
+        page = self.search("bell pepper")
+        self.assertNotIn("belly pepper", page)
+
+    def test_synonym_works_singular_and_plural(self):
+        """"green onion" and "green onions" both read as spring onions (Alex's review)."""
+        add_recipe("Spring Omelette", ["Spring Onions", "Eggs"])
+        for typed in ("green onion", "green onions"):
+            self.assertIn("We read: spring onions", self.search(typed), typed)
+
+    def test_more_describing_words_are_dropped(self):
+        """"finely chopped onion" is read as onion."""
+        add_recipe("Onion Soup", ["Onion", "Butter"])
+        self.assertIn("We read: onion", self.search("finely chopped onion"))
+
 
 if __name__ == "__main__":
     unittest.main()
