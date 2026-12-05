@@ -23,7 +23,7 @@ class DeleteAccountTest(unittest.TestCase):
     def setUp(self):
         """Make a test app with two users who share a recipe and an ingredient."""
         self.app = create_app(
-            {"TESTING": True, "SECRET_KEY": "test", "SQLALCHEMY_DATABASE_URI": "sqlite://"}
+            {"TESTING": True, "SECRET_KEY": "test", "SQLALCHEMY_DATABASE_URI": "sqlite://", "WTF_CSRF_ENABLED": False}
         )
         self.context = self.app.app_context()
         self.context.push()

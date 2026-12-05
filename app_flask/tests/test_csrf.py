@@ -9,6 +9,7 @@ import unittest
 
 from app_flask.nutrition import create_app
 from app_flask.nutrition.db import db
+from app_flask.nutrition.user_service import get_user_by_email
 
 TOKEN = re.compile(rb'name="csrf_token" value="([^"]+)"')
 
@@ -49,6 +50,7 @@ class CsrfTest(unittest.TestCase):
             "/inventory/remove",
             "/saved/1",
             "/saved/1/remove",
+            "/account/delete",
         ]:
             with self.subTest(path=path):
                 response = self.client.post(path, data={})
@@ -95,6 +97,32 @@ class CsrfTest(unittest.TestCase):
             "/inventory", data={"ingredients": "rice", "csrf_token": token}
         )
         self.assertNotEqual(response.status_code, 400)
+
+    def test_delete_account_works_with_its_form_token(self):
+        """The delete form sends its own token, and the account is then deleted (NUT-57)."""
+        token = self.token_from("/register")
+        self.client.post(
+            "/register",
+            data={"email": "ana@example.com", "password": "secret123", "csrf_token": token},
+        )
+        token = self.token_from("/login")
+        self.client.post(
+            "/login",
+            data={"email": "ana@example.com", "password": "secret123", "csrf_token": token},
+        )
+
+        # The logout form in base.html comes first, so read the token from the delete form itself
+        page = self.client.get("/account/delete").data
+        delete_form = page.split(b'action="/account/delete"')[1]
+        match = TOKEN.search(delete_form.split(b"</form>")[0])
+        self.assertIsNotNone(match, "the delete form has no csrf_token field")
+
+        response = self.client.post(
+            "/account/delete",
+            data={"password": "secret123", "csrf_token": match.group(1).decode()},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertIsNone(get_user_by_email("ana@example.com"))
 
 
 if __name__ == "__main__":
