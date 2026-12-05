@@ -6,7 +6,8 @@
 {% block content %}
   <h2>Log in</h2>
   <form method="post" class="auth-form">
-    {{ render_flash_messages() }}
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% include "_flash_messages.html" %}
     <label for="email">Email</label>
     <input
       id="email"

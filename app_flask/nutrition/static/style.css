@@ -73,3 +73,12 @@ footer {
 .inventory button {
     padding: 0.25rem 0.75rem;
 }
+
+.ingredient-options {
+    max-height: 12rem;
+    overflow-y: auto;
+}
+
+.ingredient-options label {
+    display: block;
+}

@@ -17,6 +17,7 @@
             </ul>
           </details>
           <form action="{{ url_for('saved.remove', recipe_id=recipe.id) }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit">Remove</button>
           </form>
         </li>

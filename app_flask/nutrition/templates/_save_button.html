@@ -9,6 +9,7 @@
     <span class="saved">Saved</span>
   {% else %}
     <form action="{{ url_for('saved.save', recipe_id=recipe.id) }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button type="submit">Save</button>
     </form>
   {% endif %}
