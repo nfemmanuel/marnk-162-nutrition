@@ -146,6 +146,48 @@ class MatchRecipesTest(unittest.TestCase):
         self.assertEqual(results[0]["recipe"].name, "Omelette")
         self.assertEqual(results[0]["missing"], [])
 
+    def test_singular_covers_plural(self):
+        """"carrot" covers "Carrots"."""
+        add_recipe("Carrot Soup", ["Carrots", "Salt"])
+
+        results = match_recipes(["carrot"])
+
+        self.assertEqual(results[0]["recipe"].name, "Carrot Soup")
+        self.assertEqual(results[0]["missing"], [])
+
+    def test_plural_covers_singular(self):
+        """"potatoes" covers "Potato"."""
+        add_recipe("Baked Potato", ["Potato", "Salt"])
+
+        results = match_recipes(["potatoes"])
+
+        self.assertEqual(results[0]["recipe"].name, "Baked Potato")
+        self.assertEqual(results[0]["missing"], [])
+
+    def test_y_and_ies_match(self):
+        """"berry" covers "Berries"."""
+        add_recipe("Berry Bowl", ["Berries", "Salt"])
+
+        results = match_recipes(["berry"])
+
+        self.assertEqual(results[0]["recipe"].name, "Berry Bowl")
+        self.assertEqual(results[0]["missing"], [])
+
+    def test_singular_still_needs_a_whole_word(self):
+        """"egg" still doesn't cover "Eggplant"."""
+        add_recipe("Grilled Eggplant", ["Eggplant", "Salt"])
+
+        self.assertNotIn("Grilled Eggplant", self.names(match_recipes(["egg"])))
+
+    def test_names_ending_in_ss_are_kept(self):
+        """"swiss cheese" still matches "Swiss Cheese"."""
+        add_recipe("Cheese Toast", ["Swiss Cheese", "Salt"])
+
+        results = match_recipes(["swiss cheese"])
+
+        self.assertEqual(results[0]["recipe"].name, "Cheese Toast")
+        self.assertEqual(results[0]["missing"], [])
+
     def add_spices(self):
         """Store cumin and paprika as spices (no USDA food) and a recipe that uses them."""
         db.session.add(Ingredient(name="cumin", fdc_id=None))

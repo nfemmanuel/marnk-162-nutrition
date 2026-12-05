@@ -39,6 +39,17 @@ def clean(name):
     return name.strip().lower()
 
 
+def singular(word):
+    """Return a word without its plural ending: "carrots" -> "carrot", "berries" -> "berry"."""
+    if word.endswith("ies") and len(word) > 4:
+        return word[:-3] + "y"
+    if word.endswith("oes"):
+        return word[:-2]
+    if word.endswith("s") and not word.endswith("ss"):
+        return word[:-1]
+    return word
+
+
 def food_ids():
     """Return a dictionary from ingredient name to its USDA food ID.
 
@@ -53,10 +64,10 @@ def covers(mine, needed, foods):
 
     Both names are already clean, and `foods` comes from food_ids(). They match
     when they are equal, when every word the user typed is a word of the
-    recipe's name ("egg" covers "egg yolks" but not "eggplant"), or when both
+    recipe's name ("egg" covers "egg yolks" but not "eggplant"; "carrot" covers "carrots"), or when both
     names point to the same USDA food ("onion" and "red onions").
     """
-    if set(mine.split()) <= set(needed.split()):
+    if {singular(w) for w in mine.split()} <= {singular(w) for w in needed.split()}:
         return True
     return mine in foods and foods[mine] == foods.get(needed)
 
