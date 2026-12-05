@@ -1,13 +1,13 @@
-"""HTTP routes for a user's kitchen inventory, the My Kitchen page (NUT-43).
+"""HTTP routes for My Kitchen (NUT-43, NUT-59).
 
-The routes only handle the request and the response. Database work stays in
-``inventory_service``, and every call passes the logged-in user's ID, so a
-user can only see and change their own kitchen.
+The inventory service uses the logged-in user's ID for every lookup and
+change. Ingredient suggestions come from a catalogue shared by all users.
 """
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
+from .ingredient_service import list_ingredient_names
 from .inventory_service import add_inventory_item, list_inventory_items, remove_inventory_item
 
 
@@ -19,16 +19,17 @@ inventory_blueprint = Blueprint("inventory", __name__)
 def inventory_list():
     """Show the logged-in user's ingredients from A to Z, with a form to add more."""
     items = list_inventory_items(current_user.id)
-    return render_template("inventory.html", items=items)
+    return render_template("inventory.html", items=items, ingredient_options=list_ingredient_names())
 
 
 @inventory_blueprint.route("/inventory", methods=["POST"])
 @login_required
 def add():
-    """Add every ingredient typed in the box, then show the page again."""
+    """Save the submitted ingredients to the logged-in user's kitchen."""
     text = request.form.get("ingredients", "")
-    # Commas and new lines both separate ingredients
+    # Split the text area only. The autocomplete field already holds one ingredient.
     names = text.replace("\n", ",").split(",")
+    names.append(request.form.get("picked", ""))
 
     added = 0
     for name in names:

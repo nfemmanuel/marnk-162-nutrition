@@ -1,0 +1,91 @@
+"""Exercise ingredient suggestions and selections through the forms' endpoints."""
+
+import unittest
+from unittest.mock import patch
+
+from app_flask.nutrition import create_app
+from app_flask.nutrition.db import db
+from app_flask.nutrition.inventory_service import list_inventory_items
+from app_flask.nutrition.models import Food, Ingredient
+from app_flask.nutrition.user_service import create_user
+
+from .test_cook import add_recipe
+
+
+class IngredientPickerTest(unittest.TestCase):
+    def setUp(self):
+        self.app = create_app(
+            {
+                "TESTING": True,
+                "SECRET_KEY": "test",
+                "SQLALCHEMY_DATABASE_URI": "sqlite://",
+                # These tests post directly to the forms. CSRF is tested separately.
+                "WTF_CSRF_ENABLED": False,
+            }
+        )
+        with self.app.app_context():
+            db.create_all()
+            for fdc_id, name in enumerate(("chicken", "rice"), start=1):
+                db.session.add(
+                    Food(fdc_id=fdc_id, description=name, calories=0, protein=0, carbs=0, fat=0)
+                )
+                db.session.add(Ingredient(name=name, fdc_id=fdc_id))
+            add_recipe("Chicken Rice", ["chicken", "rice"])
+        self.client = self.app.test_client()
+
+    def test_my_kitchen_suggests_and_saves_an_ingredient(self):
+        with self.app.app_context():
+            user_id = create_user("ana@example.com", "secret123").id
+        login = self.client.post(
+            "/login", data={"email": "ana@example.com", "password": "secret123"}
+        )
+        self.assertEqual(login.status_code, 302)
+
+        page = self.client.get("/inventory")
+        self.assertIn(b'name="picked" list="ingredient-options"', page.data)
+        self.assertIn(b'<datalist id="ingredient-options">', page.data)
+        self.assertIn(b'<option value="chicken">', page.data)
+
+        response = self.client.post("/inventory", data={"picked": "chicken"}, follow_redirects=True)
+        self.assertIn(b"Added 1 ingredient.", response.data)
+        with self.app.app_context():
+            self.assertEqual(list_inventory_items(user_id), ["chicken"])
+
+    def test_cook_matches_and_keeps_multiple_picks_without_typed_text(self):
+        page = self.client.get("/cook")
+        self.assertIn(b'name="picked" value="chicken"', page.data)
+        self.assertIn(b'name="picked" value="rice"', page.data)
+
+        response = self.client.get(
+            "/cook", query_string=[("picked", "chicken"), ("picked", "rice")]
+        )
+        self.assertIn(b"Chicken Rice", response.data)
+        self.assertIn(b"You have everything.", response.data)
+        self.assertIn(b'name="picked" value="chicken" checked', response.data)
+        self.assertIn(b'name="picked" value="rice" checked', response.data)
+
+    def test_cook_combines_typed_and_picked_ingredients(self):
+        response = self.client.get(
+            "/cook", query_string={"ingredients": "rice", "picked": "chicken"}
+        )
+        self.assertIn(b"Chicken Rice", response.data)
+        self.assertIn(b"You have everything.", response.data)
+        self.assertIn(b"rice</textarea>", response.data)
+
+    def test_picks_skip_the_reader(self):
+        """Only typed names go through read(); picks are catalogue names already (NUT-60)."""
+        with patch("app_flask.nutrition.cook.read", return_value=(["rice"], [])) as reader:
+            response = self.client.get(
+                "/cook", query_string={"ingredients": "rice", "picked": "chicken"}
+            )
+        reader.assert_called_once_with(["rice"])
+        self.assertIn(b"We read: rice, chicken", response.data)
+        self.assertIn(b"You have everything.", response.data)
+
+    def test_cook_ignores_picks_outside_the_catalogue(self):
+        with self.app.app_context():
+            add_recipe("Toast", ["bread"])
+
+        response = self.client.get("/cook", query_string={"ingredients": "", "picked": "bread"})
+        self.assertIn(b"Enter at least one ingredient.", response.data)
+        self.assertNotIn(b"Toast", response.data)
