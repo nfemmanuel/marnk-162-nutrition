@@ -70,3 +70,11 @@ class IngredientPickerTest(unittest.TestCase):
         self.assertIn(b"Chicken Rice", response.data)
         self.assertIn(b"You have everything.", response.data)
         self.assertIn(b"rice</textarea>", response.data)
+
+    def test_cook_ignores_picks_outside_the_catalogue(self):
+        with self.app.app_context():
+            add_recipe("Toast", ["bread"])
+
+        response = self.client.get("/cook", query_string={"ingredients": "", "picked": "bread"})
+        self.assertIn(b"Enter at least one ingredient.", response.data)
+        self.assertNotIn(b"Toast", response.data)

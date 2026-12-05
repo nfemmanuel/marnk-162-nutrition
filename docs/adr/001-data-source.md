@@ -98,6 +98,18 @@ Later automated imports may be added for specific sources whose access and reuse
 
 No tested source establishes reliable current local grocery prices for our app. Cost per serving and protein per dollar therefore remain dependent on a separate price-data feature, such as user-entered price, currency, package quantity and date. Missing prices or servings mean the relevant result is unavailable. Nutrition values must not be presented as evidence of cost.
 
+### 6. What the food data providers receive
+
+“What can I cook?” matches ingredients against recipes in our database. The only food API we call in the MVP is TheMealDB, when we load the starter recipes. Keep that import independent of anything a user types or saves.
+
+| Provider | What we send | What the provider says about logs |
+| --- | --- | --- |
+| TheMealDB | The [importer](../../app_flask/nutrition/recipe_api.py) sends a fixed list of search terms, such as `chicken`, and identifies itself in the User-Agent header. Docker runs it at startup. | The term appears in the request URL. TheMealDB describes usage and error monitoring through Cloudflare. It gives no retention period for individual API searches. [API guide](https://www.themealdb.com/documentation) · [Privacy policy](https://www.themealdb.com/privacy_policy.php) |
+| USDA FoodData Central | The app reads [bundled nutrient data](../../app_flask/nutrition/data/README.md). It makes no USDA request when calculating macros. | For a live API search, the gateway logs the request URL and strips the API key. A search term sent in the URL can still appear in analytics. The guides give no retention period for those terms. [API guide](https://fdc.nal.usda.gov/api-guide/) · [Gateway logging](https://api.data.gov/docs/agency-manual/#api-key-stripping-from-analytics-logs) |
+| Open Food Facts | We tested product search during the comparison. The app makes no requests to Open Food Facts. | A live lookup sends a search term or barcode and identifies the app. The privacy policy gives visitor IPs and logs a three-year retention period. It doesn't say whether the logs include search terms or barcodes. [API guide](https://openfoodfacts.github.io/openfoodfacts-server/api/) · [Privacy policy](https://github.com/openfoodfacts/openfoodfacts-web/blob/main/lang/en/texts/privacy.html) |
+
+Our own search page still puts ingredients in the URL. A shared link exposes the list, and the URL can appear in access logs. The browser also fetches Pico CSS from jsDelivr. The CDN receives the visitor's IP when it serves that stylesheet. [Search form](../../app_flask/nutrition/templates/cook.html) · [Stylesheet](../../app_flask/nutrition/static/style.css) · [Product brief](../product-brief-privacy.md)
+
 ## Alternatives considered
 
 - **Live USDA calls for every search or upload.** Better access to new foods, but introduces private-key distribution, shared quotas and network failures into ordinary use. Prefer local data and optional maintainer refreshes.
