@@ -5,7 +5,14 @@
 {% block content %}
 <main>
   <h2>What can I cook?</h2>
-  <form method="get">
+  {% if from_inventory %}
+    {% if results is none %}
+      <p>Your kitchen is empty. Add an ingredient in <a href="{{ url_for('inventory.inventory_list') }}">My Kitchen</a> to find recipes.</p>
+    {% else %}
+      <p>Using ingredients from My Kitchen. Edits below apply only to this search.</p>
+    {% endif %}
+  {% endif %}
+  <form action="{{ url_for('cook.cook') }}" method="get">
     <label for="ingredients">Ingredients you have (separate with commas or new lines)</label>
     <textarea id="ingredients" name="ingredients" rows="4" placeholder="chicken, onion, rice">{{ text }}</textarea>
     {% if ingredient_options %}
@@ -24,8 +31,8 @@
     <button type="submit">Find recipes</button>
   </form>
 
-  {% if empty %}
-    <p>Enter at least one ingredient.</p>
+  {% if empty_message %}
+    <p>{{ empty_message }}</p>
   {% elif results is not none %}
     {% if results %}
       {% for result in results %}

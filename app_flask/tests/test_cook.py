@@ -1,4 +1,4 @@
-"""Tests for the "what can I cook" page (NUT-29).
+"""Tests for manual and My Kitchen recipe searches (NUT-29, NUT-44).
 
 Each test uses an in-memory database and Flask's test client, so it goes
 through the real route.
@@ -9,6 +9,7 @@ import unittest
 
 from app_flask.nutrition import create_app
 from app_flask.nutrition.db import db
+from app_flask.nutrition.inventory_service import add_inventory_item
 from app_flask.nutrition.models import Recipe, RecipeIngredient
 from app_flask.nutrition.user_service import create_user
 
@@ -50,6 +51,10 @@ class CookPageTest(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         return response.get_data(as_text=True)
 
+    def log_in(self, email):
+        """Start a session for an existing test user."""
+        self.client.post("/login", data={"email": email, "password": "secret123"})
+
     def test_get_shows_form(self):
         """The page loads with a form and no results."""
         response = self.client.get("/cook")
@@ -73,6 +78,7 @@ class CookPageTest(unittest.TestCase):
         """The typed ingredients stay in the box after a search."""
         page = self.search("eggs, butter")
         self.assertIn("eggs, butter</textarea>", page)
+        self.assertNotIn("Using ingredients from My Kitchen", page)
 
     def test_post_not_allowed(self):
         """Searching is a GET only, so a POST is refused."""
@@ -141,9 +147,68 @@ class CookPageTest(unittest.TestCase):
     def test_logged_in_sees_save_button(self):
         """A logged-in user gets a Save button on each result."""
         create_user("ana@example.com", "secret123")
-        self.client.post("/login", data={"email": "ana@example.com", "password": "secret123"})
+        self.log_in("ana@example.com")
         page = self.search("eggs, butter")
         self.assertEqual(page.count(">Save<"), 2)
+
+    def test_inventory_search_requires_login(self):
+        """A guest must log in to search from a saved kitchen."""
+        response = self.client.get("/cook/inventory")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.location.startswith("/login?"))
+
+    def test_inventory_search_uses_only_the_logged_in_users_ingredients(self):
+        """Switching accounts changes the matches to the new user's ingredients."""
+        ana = create_user("ana@example.com", "secret123")
+        ben = create_user("ben@example.com", "secret123")
+        add_inventory_item(ana.id, "butter")
+        add_inventory_item(ben.id, "flour")
+        add_inventory_item(ben.id, "milk")
+
+        self.log_in(ana.email)
+        response = self.client.get("/cook/inventory", query_string={"ingredients": "flour"})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Omelette", response.data)
+        self.assertNotIn(b"Pancakes", response.data)
+        self.assertIn(b"butter</textarea>", response.data)
+        self.assertIn(b"Using ingredients from My Kitchen", response.data)
+        self.assertIn(b'action="/cook"', response.data)
+        self.assertIn(b">Save<", response.data)
+
+        self.client.post("/logout")
+        self.log_in(ben.email)
+        response = self.client.get("/cook/inventory")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Pancakes", response.data)
+        self.assertNotIn(b"Omelette", response.data)
+        self.assertIn(b"Still needed: eggs</p>", response.data)
+
+    def test_empty_kitchen_message_when_another_user_has_ingredients(self):
+        """An empty kitchen points back to My Kitchen even when another user has food."""
+        create_user("ana@example.com", "secret123")
+        ben = create_user("ben@example.com", "secret123")
+        add_inventory_item(ben.id, "eggs")
+
+        self.log_in("ana@example.com")
+        response = self.client.get("/cook/inventory")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Your kitchen is empty", response.data)
+        self.assertIn(b'Add an ingredient in <a href="/inventory">My Kitchen</a>', response.data)
+        self.assertNotIn(b"Omelette", response.data)
+        self.assertNotIn(b"Pancakes", response.data)
+
+    def test_kitchen_with_only_salt_has_no_matches(self):
+        """A kitchen with only a staple gets the no-matches message."""
+        ana = create_user("ana@example.com", "secret123")
+        add_inventory_item(ana.id, "salt")
+        self.log_in(ana.email)
+
+        page = self.client.get("/cook/inventory")
+
+        self.assertIn(b"No recipes yet", page.data)
+        self.assertNotIn(b"Your kitchen is empty", page.data)
 
 
 if __name__ == "__main__":

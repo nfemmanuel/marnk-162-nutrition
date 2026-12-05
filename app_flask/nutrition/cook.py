@@ -1,15 +1,12 @@
-"""Find recipes from the ingredients a visitor has (NUT-29, NUT-59).
-
-The search uses GET so both the typed text and the checked choices are in
-the URL and survive a reload.
-"""
+"""Find recipes from typed ingredients, checked choices, or the logged-in user's kitchen."""
 
 import re
 import string
 
 from flask import Blueprint, render_template, request
-from flask_login import current_user
+from flask_login import current_user, login_required
 
+from .inventory_service import list_inventory_items
 from .ingredient_service import list_ingredient_names
 from .matching import match_recipes
 from .saved_service import saved_recipe_ids
@@ -27,31 +24,57 @@ def tidy(name):
     return QUANTITY.sub("", name.strip(edge), count=1).strip(edge)
 
 
-@cook_bp.route("/cook")
-def cook():
-    """Search for recipes using the visitor's typed and selected ingredients."""
-    ingredient_options = list_ingredient_names()
-    # The checkboxes share a field name, so getlist() reads every checked value.
-    picked = set(ingredient_options).intersection(request.args.getlist("picked"))
-    results = None
-    empty = False
-    text = ""
-    if "ingredients" in request.args or picked:
-        text = request.args.get("ingredients", "")
-        have = [tidy(name) for name in re.split(r"[,;\n]", text) if tidy(name)]
-        have.extend(picked)
-        if have:
-            results = match_recipes(have)
-        else:
-            empty = True
-
+def render_cook_page(
+    ingredient_options, *, picked=(), text="", results=None,
+    empty_message=None, from_inventory=False
+):
+    """Render the search form and results with the current user's saved recipes."""
     saved_ids = saved_recipe_ids(current_user.id) if current_user.is_authenticated else set()
     return render_template(
         "cook.html",
         text=text,
         results=results,
-        empty=empty,
+        empty_message=empty_message,
         saved_ids=saved_ids,
+        from_inventory=from_inventory,
         ingredient_options=ingredient_options,
         picked=picked,
+    )
+
+@cook_bp.route("/cook")
+def cook():
+    """Search for recipes using the visitor's typed and selected ingredients."""
+    ingredient_options = list_ingredient_names()
+    picked = set(ingredient_options).intersection(request.args.getlist("picked"))
+    text = request.args.get("ingredients", "")
+    results = None
+    empty_message = None
+
+    if "ingredients" in request.args or picked:
+        have = []
+        for name in re.split(r"[,;\n]", text):
+            cleaned = tidy(name)
+            if cleaned:
+                have.append(cleaned)
+        have.extend(picked)
+        if have:
+            results = match_recipes(have)
+        else:
+            empty_message = "Enter at least one ingredient."
+
+    return render_cook_page(
+        ingredient_options, picked=picked, text=text, results=results, empty_message=empty_message
+    )
+
+
+@cook_bp.route("/cook/inventory")
+@login_required
+def cook_from_inventory():
+    """Find matches using the ingredients saved by the logged-in user."""
+    have = list_inventory_items(current_user.id)
+    return render_cook_page(
+        list_ingredient_names(),
+        text=", ".join(have),
+        results=match_recipes(have) if have else None,
+        from_inventory=True,
     )
