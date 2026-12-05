@@ -6,6 +6,7 @@
   <h2>My kitchen</h2>
 
   <form action="{{ url_for('inventory.add') }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label for="ingredients">Add ingredients (separate them with commas or new lines)</label>
     <textarea id="ingredients" name="ingredients" rows="3"></textarea>
     <button type="submit">Add</button>
@@ -17,6 +18,7 @@
         <li>
           {{ name }}
           <form action="{{ url_for('inventory.remove') }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="name" value="{{ name }}">
             <button type="submit">Remove</button>
           </form>
