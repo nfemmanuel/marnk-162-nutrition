@@ -38,8 +38,10 @@ def register():
     if current_user.is_authenticated:
         return redirect(url_for("auth.account"))
 
+    submitted_email = ""
     if request.method == "POST":
-        normalized_email = normalize_email(request.form.get("email", ""))
+        submitted_email = request.form.get("email", "")
+        normalized_email = normalize_email(submitted_email)
         submitted_password = request.form.get("password", "")
 
         if not normalized_email or not submitted_password:
@@ -55,7 +57,7 @@ def register():
             flash("Account created. Please log in.")
             return redirect(url_for("auth.login"))
 
-    return render_template("register.html")
+    return render_template("register.html", email=submitted_email)
 
 
 @auth_blueprint.route("/login", methods=["GET", "POST"])
