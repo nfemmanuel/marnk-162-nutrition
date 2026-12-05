@@ -15,10 +15,22 @@ from .matching import clean, singular
 from .models import Ingredient, RecipeIngredient
 
 # Words that describe an ingredient but don't change which one it is
-FILLER = {"fresh", "chopped", "diced", "sliced", "large", "small", "medium", "ripe"}
+FILLER = {
+    "fresh", "chopped", "diced", "sliced", "large", "small", "medium", "ripe",
+    "finely", "roughly", "thinly", "grated", "peeled", "organic",
+}
+
+# Shorter words are only kept if we know them: "pear" must not become "pea"
+MIN_TYPO_LENGTH = 5
+
+
+def key(name):
+    """Return a name with each word in singular form, to look up synonyms."""
+    return " ".join(singular(word) for word in name.split())
+
 
 with open(Path(__file__).parent / "data" / "synonyms.csv", newline="") as file:
-    SYNONYMS = {row["typed"]: row["ours"] for row in csv.DictReader(file)}
+    SYNONYMS = {key(row["typed"]): row["ours"] for row in csv.DictReader(file)}
 
 
 def known_words():
@@ -32,6 +44,8 @@ def fix_word(word, words):
     """Return the word if we know it, else the closest known word, else None."""
     if singular(word) in words:
         return word
+    if len(word) < MIN_TYPO_LENGTH:
+        return None
     close = difflib.get_close_matches(word, words, n=1, cutoff=0.8)
     return close[0] if close else None
 
@@ -39,7 +53,7 @@ def fix_word(word, words):
 def read_name(name, words):
     """Return one typed name as our name, or None if a word can't be read."""
     name = " ".join(word for word in clean(name).split() if word not in FILLER)
-    name = SYNONYMS.get(name, name)
+    name = SYNONYMS.get(key(name), name)
     fixed = [fix_word(word, words) for word in name.split()]
     if not fixed or None in fixed:
         return None
