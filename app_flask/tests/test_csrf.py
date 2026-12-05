@@ -54,6 +54,14 @@ class CsrfTest(unittest.TestCase):
                 response = self.client.post(path, data={})
                 self.assertEqual(response.status_code, 400)
 
+    def test_bad_token_shows_a_friendly_page(self):
+        """An expired or wrong token explains what to do, in the site layout (NUT-61)."""
+        response = self.client.post("/login", data={"csrf_token": "old"})
+        page = response.get_data(as_text=True)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("This form expired", page)
+        self.assertIn("<nav>", page)
+
     def test_register_and_login_work_with_the_page_token(self):
         token = self.token_from("/register")
         response = self.client.post(
