@@ -12,6 +12,7 @@ from flask import Blueprint, render_template, request
 from flask_login import current_user
 
 from .matching import match_recipes
+from .reading import read
 from .saved_service import saved_recipe_ids
 
 
@@ -33,13 +34,24 @@ def cook():
     results = None
     empty = False
     text = ""
+    have, unknown = [], []
     if "ingredients" in request.args:
         text = request.args.get("ingredients", "")
-        have = [tidy(name) for name in re.split(r"[,;\n]", text) if tidy(name)]
-        if have:
+        typed = [tidy(name) for name in re.split(r"[,;\n]", text) if tidy(name)]
+        if typed:
+            # Only the names we could read are matched (NUT-60)
+            have, unknown = read(typed)
             results = match_recipes(have)
         else:
             empty = True
 
     saved_ids = saved_recipe_ids(current_user.id) if current_user.is_authenticated else set()
-    return render_template("cook.html", text=text, results=results, empty=empty, saved_ids=saved_ids)
+    return render_template(
+        "cook.html",
+        text=text,
+        results=results,
+        empty=empty,
+        saved_ids=saved_ids,
+        have=have,
+        unknown=unknown,
+    )

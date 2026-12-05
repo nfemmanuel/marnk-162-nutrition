@@ -1,0 +1,59 @@
+"""Read the names a user types as names our recipes use (NUT-60).
+
+Three steps, no AI model: drop words like "fresh", swap another name for ours
+with data/synonyms.csv ("zucchini" -> "courgettes"), and fix a close typo with
+difflib ("chiken" -> "chicken"). A name with a word we still don't know is
+reported back to the user and not used for matching.
+"""
+
+import csv
+import difflib
+from pathlib import Path
+
+from .db import db
+from .matching import clean, singular
+from .models import Ingredient, RecipeIngredient
+
+# Words that describe an ingredient but don't change which one it is
+FILLER = {"fresh", "chopped", "diced", "sliced", "large", "small", "medium", "ripe"}
+
+with open(Path(__file__).parent / "data" / "synonyms.csv", newline="") as file:
+    SYNONYMS = {row["typed"]: row["ours"] for row in csv.DictReader(file)}
+
+
+def known_words():
+    """Return every word in our recipe and ingredient names, in singular form."""
+    names = list(db.session.execute(db.select(RecipeIngredient.name)).scalars())
+    names += db.session.execute(db.select(Ingredient.name)).scalars()
+    return sorted({singular(word) for name in names for word in clean(name).split()})
+
+
+def fix_word(word, words):
+    """Return the word if we know it, else the closest known word, else None."""
+    if singular(word) in words:
+        return word
+    close = difflib.get_close_matches(word, words, n=1, cutoff=0.8)
+    return close[0] if close else None
+
+
+def read_name(name, words):
+    """Return one typed name as our name, or None if a word can't be read."""
+    name = " ".join(word for word in clean(name).split() if word not in FILLER)
+    name = SYNONYMS.get(name, name)
+    fixed = [fix_word(word, words) for word in name.split()]
+    if not fixed or None in fixed:
+        return None
+    return " ".join(fixed)
+
+
+def read(names):
+    """Split typed names into (names we read, names we didn't recognise)."""
+    words = known_words()
+    read_names, unknown = [], []
+    for name in names:
+        ours = read_name(name, words)
+        if ours:
+            read_names.append(ours)
+        else:
+            unknown.append(name)
+    return read_names, unknown
