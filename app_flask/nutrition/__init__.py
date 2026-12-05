@@ -19,19 +19,36 @@ from .seed import seed_recipes_command
 from . import models  # noqa: F401  (loads the tables so the database knows about them)
 
 
+_DEVELOPMENT_SECRET_KEY = "dev"
+
+
 def create_app(test_config=None):
     """Create an application, optionally overriding configuration for tests."""
     app = Flask(__name__)
+    production = os.environ.get("NUTRITION_ENV") == "production"
 
     # A relative SQLite path is saved in the app's instance/ folder, which git ignores
     app.config.from_mapping(
-        SECRET_KEY=os.environ.get("SECRET_KEY", "dev"),
+        SECRET_KEY=os.environ.get("SECRET_KEY", _DEVELOPMENT_SECRET_KEY),
         SQLALCHEMY_DATABASE_URI="sqlite:///nutrition.sqlite",
     )
 
     if test_config is not None:
         # Tests can pass their own config, e.g. {"TESTING": True}
         app.config.from_mapping(test_config)
+
+    if production:
+        secret_key = app.config["SECRET_KEY"]
+        if not isinstance(secret_key, str) or secret_key.strip() in (
+            "",
+            _DEVELOPMENT_SECRET_KEY,
+        ):
+            raise RuntimeError("Set a non-development SECRET_KEY for production.")
+        app.config.update(
+            SESSION_COOKIE_SECURE=True,
+            SESSION_COOKIE_HTTPONLY=True,
+            SESSION_COOKIE_SAMESITE="Lax",
+        )
 
     db.init_app(app)
     app.cli.add_command(init_db_command)
