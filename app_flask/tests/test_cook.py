@@ -84,6 +84,43 @@ class CookPageTest(unittest.TestCase):
         page = self.search("eggs\nbutter")
         self.assertIn("Omelette", page)
 
+    def test_quantity_in_front_is_ignored(self):
+        """"2 eggs, butter" finds the recipe that uses eggs and butter."""
+        page = self.search("2 eggs, butter")
+        self.assertLess(page.index("Omelette"), page.index("Pancakes"))
+        self.assertNotIn("Still needed: eggs", page)
+
+    def test_trailing_punctuation_is_ignored(self):
+        """"eggs." matches eggs."""
+        page = self.search("eggs.")
+        self.assertIn("Omelette", page)
+
+    def test_semicolon_separated(self):
+        """A semicolon splits ingredients like a comma."""
+        page = self.search("eggs; butter")
+        self.assertIn("Omelette", page)
+
+    def test_fraction_and_unit_are_ignored(self):
+        """"1/2 cup flour" and "1 1/2 cups flour" are just flour."""
+        for typed in ("1/2 cup flour", "1 1/2 cups flour"):
+            self.assertIn("Pancakes", self.search(typed), typed)
+
+    def test_metric_unit_is_ignored(self):
+        """"200g chicken" and "200G chicken" are just chicken."""
+        add_recipe("Chicken Rice", ["Chicken", "Rice"])
+        for typed in ("200g chicken", "200G chicken"):
+            self.assertIn("Chicken Rice", self.search(typed), typed)
+
+    def test_tidy_leaves_plain_name_alone(self):
+        """A name with no quantity or punctuation is unchanged."""
+        from app_flask.nutrition.cook import tidy
+
+        self.assertEqual(tidy("olive oil"), "olive oil")
+        self.assertEqual(tidy("2 gold potatoes"), "gold potatoes")
+        self.assertEqual(tidy("1/2 cup flour"), "flour")
+        self.assertEqual(tidy("200g chicken"), "chicken")
+        self.assertEqual(tidy("eggs."), "eggs")
+
     def test_empty_submission(self):
         """An empty submission asks for an ingredient and shows no results."""
         page = self.search("  , \n ")
