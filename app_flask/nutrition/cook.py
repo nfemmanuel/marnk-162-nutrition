@@ -24,7 +24,10 @@ def tidy(name):
     return QUANTITY.sub("", name.strip(edge), count=1).strip(edge)
 
 
-def render_cook_page(text="", results=None, empty_message=None, from_inventory=False):
+def render_cook_page(
+    ingredient_options, *, picked=(), text="", results=None,
+    empty_message=None, from_inventory=False
+):
     """Render the search form and results with the current user's saved recipes."""
     saved_ids = saved_recipe_ids(current_user.id) if current_user.is_authenticated else set()
     return render_template(
@@ -34,8 +37,9 @@ def render_cook_page(text="", results=None, empty_message=None, from_inventory=F
         empty_message=empty_message,
         saved_ids=saved_ids,
         from_inventory=from_inventory,
+        ingredient_options=ingredient_options,
+        picked=picked,
     )
-
 
 @cook_bp.route("/cook")
 def cook():
