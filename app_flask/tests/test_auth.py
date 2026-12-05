@@ -19,6 +19,7 @@ class AuthTest(unittest.TestCase):
                 "TESTING": True,
                 "SECRET_KEY": "test",
                 "SQLALCHEMY_DATABASE_URI": "sqlite://",
+                "WTF_CSRF_ENABLED": False,
             }
         )
         self.app_context = self.app.app_context()
