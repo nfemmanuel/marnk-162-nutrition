@@ -145,6 +145,41 @@ class CookPageTest(unittest.TestCase):
         page = self.search("eggs, butter")
         self.assertEqual(page.count(">Save<"), 2)
 
+    # NUT-60: read what the user typed as one of our ingredient names
+
+    def test_filler_words_are_dropped(self):
+        """"fresh eggs" is read as eggs."""
+        page = self.search("fresh eggs")
+        self.assertIn("Omelette", page)
+        self.assertIn("We read: eggs", page)
+
+    def test_close_typo_is_corrected(self):
+        """"chiken" is read as chicken."""
+        add_recipe("Chicken Rice", ["Chicken", "Rice"])
+        page = self.search("chiken")
+        self.assertIn("Chicken Rice", page)
+        self.assertIn("We read: chicken", page)
+
+    def test_synonym_is_mapped(self):
+        """"zucchini" is read as courgettes, the name our recipes use."""
+        add_recipe("Courgette Bake", ["Courgettes", "Cheese"])
+        page = self.search("zucchini")
+        self.assertIn("Courgette Bake", page)
+        self.assertIn("We read: courgettes", page)
+
+    def test_unknown_name_is_reported(self):
+        """A name we can't read is listed and not used, and the others still match."""
+        page = self.search("eggs, xyzzy")
+        self.assertIn("Omelette", page)
+        self.assertIn("We read: eggs", page)
+        self.assertIn("Didn't recognise: xyzzy", page)
+
+    def test_only_unknown_names_find_nothing(self):
+        """If nothing can be read, the page says so instead of asking for input."""
+        page = self.search("xyzzy")
+        self.assertIn("Didn't recognise: xyzzy", page)
+        self.assertIn("No recipes yet", page)
+
 
 if __name__ == "__main__":
     unittest.main()
