@@ -18,7 +18,7 @@ from .saved_service import saved_recipe_ids
 cook_bp = Blueprint("cook", __name__)
 
 # A number or fraction at the start ("2", "1/2", "0.5"), then an optional unit
-QUANTITY = re.compile(r"^\d+(?:[./]\d+)?\s*(?:(?:kg|g|ml|l|oz|lb|cups?|tbsp|tsp)\b)?\s*", re.IGNORECASE)
+QUANTITY = re.compile(r"^\d+(?:\s+\d+/\d+|[./]\d+)?\s*(?:(?:kg|g|ml|l|oz|lb|cups?|tbsp|tsp)\b)?\s*", re.IGNORECASE)
 
 
 def tidy(name):
