@@ -101,9 +101,9 @@ class CookPageTest(unittest.TestCase):
         self.assertIn("Omelette", page)
 
     def test_fraction_and_unit_are_ignored(self):
-        """"1/2 cup flour" is just flour."""
-        page = self.search("1/2 cup flour")
-        self.assertIn("Pancakes", page)
+        """"1/2 cup flour" and "1 1/2 cups flour" are just flour."""
+        for typed in ("1/2 cup flour", "1 1/2 cups flour"):
+            self.assertIn("Pancakes", self.search(typed), typed)
 
     def test_metric_unit_is_ignored(self):
         """"200g chicken" and "200G chicken" are just chicken."""
