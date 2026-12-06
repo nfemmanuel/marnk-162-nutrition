@@ -40,6 +40,12 @@ def validate_meal(meal):
     if len(ingredients) < 2:
         return None
 
+    instructions = [
+        step.strip()
+        for step in (meal.get("strInstructions") or "").splitlines()
+        if step.strip()
+    ]
+
     return {
         "name": name,
         "source": "TheMealDB",
@@ -47,6 +53,7 @@ def validate_meal(meal):
         # An API lookup URL, not an unverified website permalink.
         "source_url": f"https://www.themealdb.com/api/json/v1/1/lookup.php?i={meal_id}",
         "ingredients": ingredients,
+        "instructions": instructions,
     }
 
 

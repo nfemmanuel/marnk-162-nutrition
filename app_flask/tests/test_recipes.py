@@ -14,6 +14,7 @@ def sample_meal(number, name=None):
         "idMeal": str(number), "strMeal": name or f"Recipe {number}",
         "strIngredient1": "Rice", "strMeasure1": "1 cup",
         "strIngredient2": "Water", "strMeasure2": "2 cups",
+        "strInstructions": "Cook the rice.\r\n\r\nServe it.",
     }
 
 
@@ -22,8 +23,23 @@ class APIValidationTest(unittest.TestCase):
         record = validate_meal(sample_meal(52795, "Chicken Handi"))
         self.assertEqual(record["source_id"], "52795")
         self.assertEqual(record["ingredients"][0]["amount"], "1 cup")
+        self.assertEqual(record["instructions"], ["Cook the rice.", "Serve it."])
         self.assertEqual(record["source"], "TheMealDB")
         self.assertIn("lookup.php?i=52795", record["source_url"])
+
+    def test_instruction_steps_preserve_order_and_drop_blank_lines(self):
+        meal = sample_meal(1)
+        meal["strInstructions"] = "First step.\n\nSecond step.\n\n"
+
+        record = validate_meal(meal)
+
+        self.assertEqual(record["instructions"], ["First step.", "Second step."])
+
+    def test_missing_instructions_are_an_empty_list(self):
+        meal = sample_meal(1)
+        meal.pop("strInstructions")
+
+        self.assertEqual(validate_meal(meal)["instructions"], [])
 
     def test_missing_amount_is_rejected(self):
         item = sample_meal(1)
@@ -95,6 +111,38 @@ class RecipeSeedTest(unittest.TestCase):
         self.assertIn("added 0", second.output)
         self.assertEqual(db.session.query(Recipe).count(), 40)
         self.assertEqual(db.session.query(RecipeIngredient).count(), 80)
+        recipe = db.session.query(Recipe).filter_by(source_id="1").one()
+        self.assertEqual(
+            [step.text for step in recipe.steps],
+            ["Cook the rice.", "Serve it."],
+        )
+
+    def test_seed_adds_steps_to_an_existing_recipe(self):
+        recipe = Recipe(
+            name="Recipe 1",
+            source="TheMealDB",
+            source_id="1",
+            source_url="",
+        )
+        recipe.ingredients.extend(
+            [
+                RecipeIngredient(name="Rice", amount="1 cup"),
+                RecipeIngredient(name="Water", amount="2 cups"),
+            ]
+        )
+        db.session.add(recipe)
+        db.session.commit()
+        entries = [validate_meal(sample_meal(i)) for i in range(1, 41)]
+
+        with patch("app_flask.nutrition.seed.download_recipes", return_value=(entries, 0)):
+            result = self.app.test_cli_runner().invoke(args=["seed-recipes"])
+
+        self.assertEqual(result.exit_code, 0, result.output)
+        stored = db.session.query(Recipe).filter_by(source_id="1").one()
+        self.assertEqual(
+            [step.text for step in stored.steps],
+            ["Cook the rice.", "Serve it."],
+        )
 
     def test_download_failure_does_not_change_tables(self):
         with patch("app_flask.nutrition.seed.download_recipes", side_effect=ValueError("offline")):
