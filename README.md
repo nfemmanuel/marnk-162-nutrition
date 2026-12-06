@@ -64,6 +64,12 @@ https://muya123.pythonanywhere.com/register
 The live deployment has been verified with all 40 starter recipes and their
 ingredient data loaded.
 
+In the PythonAnywhere WSGI file, set `os.environ["NUTRITION_ENV"] = "production"`
+before creating the Flask app. Keep `SECRET_KEY` in the host configuration
+outside the repository. Production startup requires a non-development key and
+the session cookie uses HTTPS. The local Docker and Python commands above use
+the development settings.
+
 To redeploy the latest `main`, open a PythonAnywhere Bash console and run:
 
 ```bash
@@ -82,9 +88,6 @@ Then reload `muya123.pythonanywhere.com` from the PythonAnywhere **Web** page.
 The deployment costs $0 on the free tier. Its SQLite database persists across
 application reloads and code redeployments, and the free web app must be
 renewed monthly from the PythonAnywhere dashboard.
-
-The production `SECRET_KEY` is stored on PythonAnywhere outside the repository
-and must never be committed.
 
 ## Repo layout
 
