@@ -1,0 +1,104 @@
+"""Tests for the full recipe page (NUT-49)."""
+
+import unittest
+
+from app_flask.nutrition import create_app
+from app_flask.nutrition.db import db
+from app_flask.nutrition.models import Recipe, RecipeIngredient, RecipeStep
+from app_flask.nutrition.user_service import create_user
+
+
+class RecipePageTest(unittest.TestCase):
+    def setUp(self):
+        self.app = create_app(
+            {
+                "TESTING": True,
+                "SECRET_KEY": "test",
+                "SQLALCHEMY_DATABASE_URI": "sqlite://",
+                "WTF_CSRF_ENABLED": False,
+            }
+        )
+        self.context = self.app.app_context()
+        self.context.push()
+        db.create_all()
+        self.recipe = Recipe(
+            name="Chicken Rice",
+            source="test",
+            source_id="chicken-rice",
+            source_url="",
+        )
+        self.recipe.ingredients.extend(
+            [
+                RecipeIngredient(name="Chicken", amount="200 g"),
+                RecipeIngredient(name="Rice", amount="1 cup"),
+            ]
+        )
+        self.recipe.steps.extend(
+            [
+                RecipeStep(step_number=2, text="Add the chicken."),
+                RecipeStep(step_number=1, text="Cook the rice."),
+            ]
+        )
+        db.session.add(self.recipe)
+        db.session.commit()
+        db.session.expire(self.recipe, ["steps"])
+        self.client = self.app.test_client()
+
+    def tearDown(self):
+        db.session.remove()
+        db.drop_all()
+        db.engine.dispose()
+        self.context.pop()
+
+    def test_recipe_page_shows_ingredients_and_ordered_steps(self):
+        page = self.client.get(f"/recipes/{self.recipe.id}")
+
+        self.assertEqual(page.status_code, 200)
+        self.assertIn(b"200 g Chicken", page.data)
+        self.assertIn(b"1 cup Rice", page.data)
+        self.assertLess(page.data.index(b"Cook the rice."), page.data.index(b"Add the chicken."))
+
+    def test_missing_recipe_is_not_found(self):
+        self.assertEqual(self.client.get("/recipes/999").status_code, 404)
+
+    def test_recipe_without_saved_steps_shows_a_fallback(self):
+        recipe = Recipe(
+            name="Recipe without instructions",
+            source="test",
+            source_id="no-steps",
+            source_url="",
+        )
+        db.session.add(recipe)
+        db.session.commit()
+
+        page = self.client.get(f"/recipes/{recipe.id}")
+
+        self.assertIn(b"Instructions are not available for this recipe yet.", page.data)
+
+    def test_cook_results_link_to_recipe_page(self):
+        page = self.client.get("/cook", query_string={"ingredients": "rice"})
+
+        self.assertEqual(page.status_code, 200)
+        self.assertIn(
+            f'href="/recipes/{self.recipe.id}"'.encode(),
+            page.data,
+        )
+
+    def test_saved_recipes_link_to_recipe_page(self):
+        create_user("ana@example.com", "secret123")
+        self.client.post(
+            "/login",
+            data={"email": "ana@example.com", "password": "secret123"},
+        )
+        self.client.post(f"/saved/{self.recipe.id}")
+
+        page = self.client.get("/saved")
+
+        self.assertIn(
+            f'href="/recipes/{self.recipe.id}"'.encode(),
+            page.data,
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

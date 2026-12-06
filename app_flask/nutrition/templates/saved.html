@@ -8,8 +8,9 @@
     <ul class="recipes">
       {% for recipe in recipes %}
         <li>
+          <p><a href="{{ url_for('recipes.detail', recipe_id=recipe.id) }}">{{ recipe.name }}</a></p>
           <details>
-            <summary>{{ recipe.name }}</summary>
+            <summary>Ingredients</summary>
             <ul>
               {% for item in recipe.ingredients %}
                 <li>{{ item.amount }} {{ item.name }}</li>
