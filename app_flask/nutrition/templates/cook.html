@@ -6,7 +6,7 @@
 <main>
   <h2>What can I cook?</h2>
   <form method="get">
-    <label for="ingredients">Ingredients you have (separate with commas or new lines)</label>
+    <label for="ingredients">Ingredients you have (separate with commas, semicolons or new lines)</label>
     <textarea id="ingredients" name="ingredients" rows="4" placeholder="chicken, onion, rice">{{ text }}</textarea>
     {% if ingredient_options %}
       <details{% if picked %} open{% endif %}>
