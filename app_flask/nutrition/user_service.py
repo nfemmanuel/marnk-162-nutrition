@@ -7,7 +7,7 @@ on SQLAlchemy queries and password-storage details.
 import re
 
 from .db import db
-from .models import User
+from .models import InventoryItem, SavedRecipe, User
 
 
 # This practical application check requires ``name@domain.suffix`` without spaces.
@@ -37,6 +37,42 @@ def get_user_by_id(user_id):
         return db.session.get(User, int(user_id))
     except (TypeError, ValueError):
         return None
+
+
+def get_user_by_session_id(session_id):
+    """Return the user for an ID made by ``User.get_id()``, or ``None``.
+
+    The ID is "<user id>:<email>". Both parts must still match, so a session
+    from a deleted account can't open a new account that got the same ID.
+    """
+    user_id, _, email = str(session_id).partition(":")
+    user = get_user_by_id(user_id)
+    if user is None or user.email != email:
+        return None
+    return user
+
+
+def delete_user(user_id):
+    """Delete a user, their saved recipes and their kitchen in one transaction.
+
+    Recipes stay, because other users can have them saved too. Return whether
+    the user existed.
+    """
+    user = db.session.get(User, user_id)
+    if user is None:
+        return False
+
+    try:
+        # Rows that point to the user go first, so no row points to a missing user
+        db.session.execute(db.delete(SavedRecipe).where(SavedRecipe.user_id == user_id))
+        db.session.execute(db.delete(InventoryItem).where(InventoryItem.user_id == user_id))
+        db.session.delete(user)
+        db.session.commit()
+    except Exception:
+        # Keep everything if any part fails
+        db.session.rollback()
+        raise
+    return True
 
 
 def create_user(email, password):

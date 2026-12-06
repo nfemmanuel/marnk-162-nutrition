@@ -13,6 +13,12 @@ footer {
     border-top: 1px solid #ccc; 
     margin-top: 2rem; color: #666; }
 
+.auth-form .flash {
+    border-inline-start: 0.25rem solid currentColor;
+    font-weight: 600;
+    padding-inline-start: 0.75rem;
+}
+
 .home {
     padding: 3rem 0;
     text-align: center;
@@ -66,4 +72,13 @@ footer {
 
 .inventory button {
     padding: 0.25rem 0.75rem;
+}
+
+.ingredient-options {
+    max-height: 12rem;
+    overflow-y: auto;
+}
+
+.ingredient-options label {
+    display: block;
 }

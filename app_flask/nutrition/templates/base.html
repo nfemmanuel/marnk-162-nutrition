@@ -13,6 +13,7 @@
       <a href="{{ url_for('auth.account') }}">Account</a>
       <span>{{ current_user.email }}</span>
       <form action="{{ url_for('auth.logout') }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit">Log out</button>
       </form>
     {% else %}
@@ -23,9 +24,10 @@
 </header>
 
 <section class="content">
-  {% for message in get_flashed_messages() %}
-    <p class="flash">{{ message }}</p>
-  {% endfor %}
+  {# Login and registration move this include inside their forms. #}
+  {% block flash_messages %}
+    {% include "_flash_messages.html" %}
+  {% endblock %}
   {% block content %}{% endblock %}
 </section>
 

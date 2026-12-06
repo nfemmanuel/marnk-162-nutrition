@@ -22,6 +22,7 @@ The route that saves a recipe exists, and so does a Save button template. No pag
 | `GET, POST /login` | No | Login form, starts a session | `auth.py` |
 | `POST /logout` | Yes | Ends the session | `auth.py` |
 | `GET /account` | Yes | Account page | `auth.py` |
+| `GET, POST /account/delete` | Yes | Asks for the password, then deletes the account, its saved recipes and kitchen, and logs out | `auth.py` |
 | `GET /saved` | Yes | The user's saved recipes, newest first | `saved.py` |
 | `POST /saved/<recipe_id>` | Yes | Saves a recipe, then goes back to the page the user came from, or to `/saved` | `saved.py` |
 | `POST /saved/<recipe_id>/remove` | Yes | Removes a saved recipe, then shows `/saved` | `saved.py` |
@@ -37,7 +38,7 @@ A logged-out visitor who opens a page that needs login is sent to `/login`. A lo
 4. A request such as `POST /login` matches a route in a blueprint file, here [`auth.py`](../app_flask/nutrition/auth.py).
 5. The route reads the form or the URL and calls a service module. `auth.py` uses [`user_service.py`](../app_flask/nutrition/user_service.py). `saved.py` uses [`saved_service.py`](../app_flask/nutrition/saved_service.py). The services run the database queries through `db.session`.
 6. The route redirects, or renders a template that extends [`base.html`](../app_flask/nutrition/templates/base.html). The base template shows flashed messages and the nav.
-7. On later requests, `load_user()` in `auth.py` turns the session's user ID back into `current_user`. `@login_required` uses it to protect a route.
+7. On later requests, `load_user()` in `auth.py` turns the session's user ID back into `current_user`. The session keeps "<id>:<email>" (`User.get_id()`), because SQLite can give a deleted user's ID to the next new user. `@login_required` uses it to protect a route.
 
 Routes call service modules and never write queries themselves. The home route has no database work, so it calls nothing. `saved.py` passes `current_user.id` to every service call, so a user only sees and changes their own list.
 
@@ -49,7 +50,7 @@ Routes call service modules and never write queries themselves. The home route h
 | [`app_flask/nutrition/db.py`](../app_flask/nutrition/db.py) | The shared database object and its table command | `db`, `init_db_command` | NUT-4 |
 | [`app_flask/nutrition/models.py`](../app_flask/nutrition/models.py) | The tables | `User`, `Recipe`, `RecipeIngredient`, `Food`, `Ingredient`, `SavedRecipe` | NUT-4 (User), NUT-27, NUT-28, NUT-38 |
 | [`app_flask/nutrition/auth.py`](../app_flask/nutrition/auth.py) | Login routes | `auth_blueprint`, `login_manager`, `register`, `login`, `logout`, `account` | NUT-5 |
-| [`app_flask/nutrition/user_service.py`](../app_flask/nutrition/user_service.py) | User checks and queries | `normalize_email`, `is_valid_email`, `get_user_by_email`, `get_user_by_id`, `create_user` | NUT-5 |
+| [`app_flask/nutrition/user_service.py`](../app_flask/nutrition/user_service.py) | User checks and queries | `normalize_email`, `is_valid_email`, `get_user_by_email`, `get_user_by_id`, `get_user_by_session_id`, `create_user`, `delete_user` | NUT-5, NUT-57 |
 | [`app_flask/nutrition/home.py`](../app_flask/nutrition/home.py) | The home page route | `home_bp`, `index` | NUT-6 |
 | [`app_flask/nutrition/saved.py`](../app_flask/nutrition/saved.py) | Saved recipe routes | `saved_blueprint`, `saved_list`, `save`, `remove` | NUT-39 (list, remove), NUT-40 (save) |
 | [`app_flask/nutrition/saved_service.py`](../app_flask/nutrition/saved_service.py) | Saved recipes per user | `save_recipe`, `remove_saved_recipe`, `list_saved_recipes`, `saved_recipe_ids` | NUT-38, NUT-41 (unknown user check) |
@@ -59,7 +60,7 @@ Routes call service modules and never write queries themselves. The home route h
 | [`app_flask/nutrition/matching.py`](../app_flask/nutrition/matching.py) | Ranks recipes by what the user has | `match_recipes`, `covers`, `food_ids`, `clean`, `STAPLES`, `MAX_MISSING` | NUT-34, NUT-36 (staples, partial names, same food) |
 | [`templates/base.html`](../app_flask/nutrition/templates/base.html) | The layout every page extends, with the nav and flashed messages | `title` and `content` blocks | NUT-3, NUT-5, NUT-39 (Saved recipes link) |
 | [`templates/home.html`](../app_flask/nutrition/templates/home.html) | Home page | links to `/login` and `/register` | NUT-6 |
-| [`templates/login.html`](../app_flask/nutrition/templates/login.html), [`register.html`](../app_flask/nutrition/templates/register.html), [`account.html`](../app_flask/nutrition/templates/account.html) | Login, registration and account pages | | NUT-5 |
+| [`templates/login.html`](../app_flask/nutrition/templates/login.html), [`register.html`](../app_flask/nutrition/templates/register.html), [`account.html`](../app_flask/nutrition/templates/account.html), [`delete_account.html`](../app_flask/nutrition/templates/delete_account.html) | Login, registration, account and account deletion pages | | NUT-5, NUT-57 |
 | [`templates/saved.html`](../app_flask/nutrition/templates/saved.html) | The saved recipes page, each recipe opens to its ingredients | `recipes`, Remove button | NUT-39 |
 | [`templates/_save_button.html`](../app_flask/nutrition/templates/_save_button.html) | A Save button for any page that lists recipes. No page includes it yet | needs `recipe` and `saved_ids` | NUT-40 |
 | [`app_flask/nutrition/static/style.css`](../app_flask/nutrition/static/style.css) | Styles. Imports Pico CSS 2 from a CDN, then adds a few rules | | NUT-3, NUT-7 |
@@ -71,7 +72,7 @@ Routes call service modules and never write queries themselves. The home route h
 
 ## Data model
 
-- `users` has `id`, a unique `email`, `password_hash` (never the password) and `created_at`.
+- `users` has `id`, a unique `email`, `password_hash` (never the password) and `created_at`. `delete_user` removes a user with their `saved_recipes` and `inventory_items` rows in one transaction; recipes stay.
 - `recipes` has `id`, `name`, `source`, `source_id` and `source_url`. The pair `source` and `source_id` is unique.
 - `recipe_ingredients` has `id`, `recipe_id` (to `recipes`), `name` and `amount` as text such as "200g". Deleting a recipe deletes its ingredients.
 - `foods` has `fdc_id` (USDA's ID), a `description`, and per 100 g `calories`, `protein`, `carbs` and `fat`.

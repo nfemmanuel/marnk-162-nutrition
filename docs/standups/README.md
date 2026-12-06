@@ -11,3 +11,4 @@ Weekly Group 4 standup notes, kept here so the project trajectory is documented 
 | 2026-11-03 | [2026-11-03.md](2026-11-03.md) | Recommendations rank recipes by inventory match, with no ML |
 | 2026-11-10 | [2026-11-10.md](2026-11-10.md) | Shared codebase guide, two working groups, MVP 1 plan, public URL by Nov 17 proposed |
 | 2026-11-17 | [2026-11-17.md](2026-11-17.md) | MVP 1 by Sat Nov 21, spices not counted as missing, Mark owns the inventory tickets |
+| 2026-12-01 | [2026-12-01.md](2026-12-01.md) | Nutrition app first, MVP 2 by Dec 6 to 9, one coding and one review task a day, epic owners break down tickets |

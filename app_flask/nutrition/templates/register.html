@@ -1,15 +1,19 @@
 {% extends "base.html" %}
 
 {% block title %}Register{% endblock %}
+{% block flash_messages %}{% endblock %}
 
 {% block content %}
   <h2>Create an account</h2>
-  <form method="post">
+  <form method="post" class="auth-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% include "_flash_messages.html" %}
     <label for="email">Email</label>
     <input
       id="email"
       name="email"
       type="email"
+      value="{{ email }}"
       autocomplete="email"
       required
     >

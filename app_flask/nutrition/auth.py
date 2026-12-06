@@ -1,4 +1,4 @@
-"""HTTP routes for registration, login, logout, and account access.
+"""HTTP routes for registration, login, logout, account access and deletion.
 
 The routes translate form submissions into calls to ``user_service``. Database
 queries stay in that service so this module remains focused on HTTP behavior.
@@ -15,8 +15,9 @@ from flask_login import (
 
 from .user_service import (
     create_user,
+    delete_user,
     get_user_by_email,
-    get_user_by_id,
+    get_user_by_session_id,
     is_valid_email,
     normalize_email,
 )
@@ -29,17 +30,19 @@ login_manager = LoginManager()
 @login_manager.user_loader
 def load_user(user_id):
     """Restore ``current_user`` from the ID stored in the login session."""
-    return get_user_by_id(user_id)
+    return get_user_by_session_id(user_id)
 
 
 @auth_blueprint.route("/register", methods=["GET", "POST"])
 def register():
     """Display the registration form and create a valid, unique user on POST."""
     if current_user.is_authenticated:
-        return redirect(url_for("auth.account"))
+        return redirect(url_for("cook.cook"))
 
+    submitted_email = ""
     if request.method == "POST":
-        normalized_email = normalize_email(request.form.get("email", ""))
+        submitted_email = request.form.get("email", "")
+        normalized_email = normalize_email(submitted_email)
         submitted_password = request.form.get("password", "")
 
         if not normalized_email or not submitted_password:
@@ -55,14 +58,14 @@ def register():
             flash("Account created. Please log in.")
             return redirect(url_for("auth.login"))
 
-    return render_template("register.html")
+    return render_template("register.html", email=submitted_email)
 
 
 @auth_blueprint.route("/login", methods=["GET", "POST"])
 def login():
     """Display the login form and start a session for valid credentials."""
     if current_user.is_authenticated:
-        return redirect(url_for("auth.account"))
+        return redirect(url_for("cook.cook"))
 
     if request.method == "POST":
         submitted_email = request.form.get("email", "")
@@ -75,7 +78,7 @@ def login():
             flash("Incorrect email or password.")
         else:
             login_user(authenticated_user)
-            return redirect(url_for("auth.account"))
+            return redirect(url_for("cook.cook"))
 
     return render_template("login.html")
 
@@ -94,3 +97,20 @@ def logout():
 def account():
     """Show a minimal protected page proving that authentication is required."""
     return render_template("account.html")
+
+
+@auth_blueprint.route("/account/delete", methods=["GET", "POST"])
+@login_required
+def delete_account():
+    """Ask for the password, then delete the logged-in user's account and data."""
+    if request.method == "POST":
+        if not current_user.check_password(request.form.get("password", "")):
+            flash("Incorrect password. Nothing was deleted.")
+        else:
+            # Only the logged-in user's ID is used, never one from the form
+            delete_user(current_user.id)
+            logout_user()
+            flash("Your account and everything you saved have been deleted.")
+            return redirect(url_for("home.index"))
+
+    return render_template("delete_account.html")
