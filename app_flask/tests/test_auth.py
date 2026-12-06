@@ -130,11 +130,36 @@ class AuthTest(unittest.TestCase):
         )
 
         self.assertEqual(login_response.status_code, 302)
-        self.assertEqual(login_response.headers["Location"], "/account")
-        account_page = self.client.get(login_response.headers["Location"])
-        self.assertIn(
-            b"You are logged in as ana@example.com.", account_page.data
+        self.assertEqual(login_response.headers["Location"], "/cook")
+        cook_page = self.client.get(login_response.headers["Location"])
+        self.assertEqual(cook_page.status_code, 200)
+        self.assertIn(b"What can I cook?", cook_page.data)
+
+    def test_authenticated_home_hides_login_and_register_links(self):
+        create_user("ana@example.com", "secret123")
+        self.client.post(
+            "/login",
+            data={"email": "ana@example.com", "password": "secret123"},
         )
+
+        home_page = self.client.get("/")
+
+        self.assertEqual(home_page.status_code, 200)
+        self.assertNotIn(b'href="/login"', home_page.data)
+        self.assertNotIn(b'href="/register"', home_page.data)
+        self.assertIn(b"Log out", home_page.data)
+
+    def test_authenticated_login_page_redirects_to_cook(self):
+        create_user("ana@example.com", "secret123")
+        self.client.post(
+            "/login",
+            data={"email": "ana@example.com", "password": "secret123"},
+        )
+
+        login_page = self.client.get("/login")
+
+        self.assertEqual(login_page.status_code, 302)
+        self.assertEqual(login_page.headers["Location"], "/cook")
 
     def test_login_with_incorrect_password(self):
         create_user("ana@example.com", "secret123")

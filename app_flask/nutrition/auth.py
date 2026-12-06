@@ -37,7 +37,7 @@ def load_user(user_id):
 def register():
     """Display the registration form and create a valid, unique user on POST."""
     if current_user.is_authenticated:
-        return redirect(url_for("auth.account"))
+        return redirect(url_for("cook.cook"))
 
     submitted_email = ""
     if request.method == "POST":
@@ -65,7 +65,7 @@ def register():
 def login():
     """Display the login form and start a session for valid credentials."""
     if current_user.is_authenticated:
-        return redirect(url_for("auth.account"))
+        return redirect(url_for("cook.cook"))
 
     if request.method == "POST":
         submitted_email = request.form.get("email", "")
@@ -78,7 +78,7 @@ def login():
             flash("Incorrect email or password.")
         else:
             login_user(authenticated_user)
-            return redirect(url_for("auth.account"))
+            return redirect(url_for("cook.cook"))
 
     return render_template("login.html")
 
