@@ -61,19 +61,50 @@ class MatchRecipesTest(unittest.TestCase):
         self.assertEqual(missing["Omelette"], ["butter"])
         self.assertEqual(missing["Pancakes"], ["flour", "milk"])
 
-    def test_three_or_more_missing_is_left_out(self):
-        """A recipe needing three or more extra ingredients isn't returned."""
-        self.assertNotIn("Lasagne", self.names(match_recipes(["Pasta"])))
+    def test_more_than_two_missing_is_still_returned(self):
+        """A recipe with more than two missing ingredients remains a useful match."""
+        results = match_recipes(["Pasta"])
+
+        lasagne = next(result for result in results if result["recipe"].name == "Lasagne")
+        self.assertEqual(lasagne["missing"], ["beef", "cheese", "tomato"])
+
+    def test_ordinary_ingredient_list_shows_closest_recipes(self):
+        """An ordinary list shows partial matches and the ingredients still needed."""
+        results = match_recipes(["chicken", "onion", "rice"])
+
+        chicken_curry = next(
+            result for result in results if result["recipe"].name == "Chicken Curry"
+        )
+        self.assertEqual(chicken_curry["missing"], ["coconut milk", "curry paste", "eggplant"])
+
+    def test_only_the_five_closest_recipes_are_returned(self):
+        """More than five exact matches are capped and ordered by name."""
+        for number in range(6):
+            add_recipe(
+                f"Chicken Rice {number}",
+                ["Chicken", "Onion", "Rice"],
+            )
+
+        results = match_recipes(["chicken", "onion", "rice"])
+
+        self.assertEqual(
+            self.names(results),
+            [f"Chicken Rice {number}" for number in range(5)],
+        )
 
     def test_fewest_missing_comes_first(self):
         """Recipes are ordered by how many ingredients they still need."""
         self.assertEqual(
-            self.names(match_recipes(["Eggs", "Butter", "Milk"])), ["Omelette", "Pancakes"]
+            self.names(match_recipes(["Eggs", "Butter", "Milk"]))[:2],
+            ["Omelette", "Pancakes"],
         )
 
     def test_tie_goes_to_the_recipe_using_more_of_what_i_have(self):
         """With the same number missing, the recipe using more of my ingredients comes first."""
-        self.assertEqual(self.names(match_recipes(["Eggs", "Milk"])), ["Pancakes", "Omelette"])
+        self.assertEqual(
+            self.names(match_recipes(["Eggs", "Milk"]))[:2],
+            ["Pancakes", "Omelette"],
+        )
 
     def test_full_tie_goes_in_alphabetical_order(self):
         """Same number missing and used: alphabetical, whatever order they were stored in."""

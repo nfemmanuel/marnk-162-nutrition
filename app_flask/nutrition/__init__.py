@@ -6,7 +6,7 @@ server receives one app instance, while each test can create an isolated one.
 
 import os
 
-from flask import Flask
+from flask import Flask, render_template
 from flask_wtf.csrf import CSRFProtect
 
 from .auth import auth_blueprint, login_manager
@@ -66,6 +66,18 @@ def create_app(test_config=None):
     app.register_blueprint(cook_bp)
     app.register_blueprint(saved_blueprint)
     app.register_blueprint(inventory_blueprint)
+
+    @app.errorhandler(404)
+    def page_not_found(error):
+        return render_template("404.html"), 404
+
+    @app.errorhandler(405)
+    def method_not_allowed(error):
+        return render_template("405.html"), 405
+
+    @app.errorhandler(500)
+    def internal_server_error(error):
+        return render_template("500.html"), 500
 
     # Temporary route so we can check the app starts (home page story replaces this)
     @app.route("/hello")
