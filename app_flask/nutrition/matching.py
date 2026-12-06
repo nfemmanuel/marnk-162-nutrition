@@ -4,16 +4,16 @@ Matching compares names, ignoring case and spaces at either end. A name the
 user types also covers a longer recipe name that contains all of its words, so
 "chicken" covers "chicken breast", and two names for the same USDA food cover
 each other, so "egg" covers "eggs" (NUT-36). A recipe
-qualifies when it uses at least one of the user's ingredients and needs at most
-MAX_MISSING more. Staples and spices (ingredients with no USDA food) are never
-counted as missing or as used (NUT-36, NUT-29).
+Recipes with at least one matched ingredient are considered. Staples and spices
+(ingredients with no USDA food) are never counted as missing or as used (NUT-36,
+NUT-29). The five closest matches are returned.
 An empty list of ingredients returns no recipes, since there is nothing to match.
 """
 
 from .db import db
 from .models import Ingredient, Recipe
 
-MAX_MISSING = 2
+MAX_RESULTS = 5
 
 # Things almost every kitchen has, so nobody should have to type them. These are
 # exact names on purpose: "pepper" must not cover "red pepper", and "water" must
@@ -73,7 +73,7 @@ def covers(mine, needed, foods):
 
 
 def match_recipes(have):
-    """Return the recipes the user can make from `have`, a list of ingredient names.
+    """Return the closest recipes for `have`, a list of ingredient names.
 
     Each result is a dictionary with the recipe and the names of the
     ingredients it still needs: {"recipe": Recipe, "missing": [names]}.
@@ -105,8 +105,11 @@ def match_recipes(have):
                 missing.append(name)
         # Staples don't count as used, or typing only "salt" would match a recipe
         # of salt plus two other things
-        if used and len(missing) <= MAX_MISSING:
+        if used:
             matches.append((len(missing), -used, recipe.name, recipe, missing))
 
     matches.sort(key=lambda match: match[:3])
-    return [{"recipe": recipe, "missing": missing} for *_, recipe, missing in matches]
+    return [
+        {"recipe": recipe, "missing": missing}
+        for *_, recipe, missing in matches[:MAX_RESULTS]
+    ]

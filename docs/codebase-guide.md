@@ -57,7 +57,7 @@ Routes call service modules and never write queries themselves. The home route h
 | [`app_flask/nutrition/recipe_api.py`](../app_flask/nutrition/recipe_api.py) | Downloads and validates TheMealDB recipes | `fetch_meals`, `validate_meal`, `download_recipes` | NUT-27 |
 | [`app_flask/nutrition/seed.py`](../app_flask/nutrition/seed.py) | Stores the downloaded recipes | `seed_recipes_command` | NUT-27 |
 | [`app_flask/nutrition/macros.py`](../app_flask/nutrition/macros.py) | Loads USDA macros and totals a recipe | `seed_ingredients_command`, `load_macros`, `to_grams`, `recipe_totals`, `names_without_macros` | NUT-28 |
-| [`app_flask/nutrition/matching.py`](../app_flask/nutrition/matching.py) | Ranks recipes by what the user has | `match_recipes`, `covers`, `food_ids`, `clean`, `STAPLES`, `MAX_MISSING` | NUT-34, NUT-36 (staples, partial names, same food) |
+| [`app_flask/nutrition/matching.py`](../app_flask/nutrition/matching.py) | Ranks recipes by what the user has | `match_recipes`, `covers`, `food_ids`, `clean`, `STAPLES`, `MAX_RESULTS` | NUT-34, NUT-36 (staples, partial names, same food) |
 | [`templates/base.html`](../app_flask/nutrition/templates/base.html) | The layout every page extends, with the nav and flashed messages | `title` and `content` blocks | NUT-3, NUT-5, NUT-39 (Saved recipes link) |
 | [`templates/home.html`](../app_flask/nutrition/templates/home.html) | Home page | links to `/login` and `/register` | NUT-6 |
 | [`templates/login.html`](../app_flask/nutrition/templates/login.html), [`register.html`](../app_flask/nutrition/templates/register.html), [`account.html`](../app_flask/nutrition/templates/account.html), [`delete_account.html`](../app_flask/nutrition/templates/delete_account.html) | Login, registration, account and account deletion pages | | NUT-5, NUT-57 |
@@ -83,13 +83,13 @@ Routes call service modules and never write queries themselves. The home route h
 
 ## Matching rules
 
-`match_recipes(have)` in `matching.py` takes the ingredient names a user has. A recipe qualifies when it uses at least one of them and needs at most `MAX_MISSING` (2) more. These rules decide what counts.
+`match_recipes(have)` in `matching.py` takes the ingredient names a user has. A recipe qualifies when it uses at least one of them. The five closest matches are returned, ranked by fewest missing, then most used, then recipe name.
 
 - Names are compared in lowercase without spaces at either end.
 - Staples such as salt, pepper, water, oil and sugar (the `STAPLES` set, exact names) are never missing and never counted as used.
 - A typed name covers a recipe name when every word of it is a word of the recipe's name. "egg" covers "egg yolks" and does not cover "eggplant".
 - Two names that point to the same USDA food cover each other, such as "onion" and "red onions".
-- Results come with the fewest missing first, then the most used, then by recipe name. An empty list returns nothing.
+- Results include the missing ingredients, with the fewest missing first, then the most used, then by recipe name. An empty list returns nothing.
 
 ## Commands and data loading
 
