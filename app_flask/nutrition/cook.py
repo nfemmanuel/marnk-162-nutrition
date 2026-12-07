@@ -9,13 +9,16 @@ from flask_login import current_user, login_required
 from .inventory_service import list_inventory_items
 from .ingredient_service import list_ingredient_names
 from .matching import match_recipes
+from .reading import read
 from .saved_service import saved_recipe_ids
-
 
 cook_bp = Blueprint("cook", __name__)
 
 # A number or fraction at the start ("2", "1/2", "0.5"), then an optional unit
-QUANTITY = re.compile(r"^\d+(?:\s+\d+/\d+|[./]\d+)?\s*(?:(?:kg|g|ml|l|oz|lb|cups?|tbsp|tsp)\b)?\s*", re.IGNORECASE)
+QUANTITY = re.compile(
+    r"^\d+(?:\s+\d+/\d+|[./]\d+)?\s*(?:(?:kg|g|ml|l|oz|lb|cups?|tbsp|tsp)\b)?\s*",
+    re.IGNORECASE,
+)
 
 
 def tidy(name):
@@ -25,11 +28,20 @@ def tidy(name):
 
 
 def render_cook_page(
-    ingredient_options, *, picked=(), text="", results=None,
-    empty_message=None, from_inventory=False
+    ingredient_options,
+    *,
+    picked=(),
+    text="",
+    results=None,
+    empty_message=None,
+    from_inventory=False,
+    have=(),
+    unknown=()
 ):
     """Render the search form and results with the current user's saved recipes."""
-    saved_ids = saved_recipe_ids(current_user.id) if current_user.is_authenticated else set()
+    saved_ids = (
+        saved_recipe_ids(current_user.id) if current_user.is_authenticated else set()
+    )
     return render_template(
         "cook.html",
         text=text,
@@ -39,7 +51,10 @@ def render_cook_page(
         from_inventory=from_inventory,
         ingredient_options=ingredient_options,
         picked=picked,
+        have=have,
+        unknown=unknown,
     )
+
 
 @cook_bp.route("/cook")
 def cook():
@@ -49,21 +64,27 @@ def cook():
     text = request.args.get("ingredients", "")
     results = None
     empty_message = None
+    have, unknown = [], []
 
     if "ingredients" in request.args or picked:
-        have = []
-        for name in re.split(r"[,;\n]", text):
-            cleaned = tidy(name)
-            if cleaned:
-                have.append(cleaned)
-        have.extend(picked)
-        if have:
+        typed = [tidy(name) for name in re.split(r"[,;\n]", text) if tidy(name)]
+        if typed or picked:
+            # Only typed names need to be read. Picks are already catalogue names.
+            if typed:
+                have, unknown = read(typed)
+            have.extend(sorted(picked))
             results = match_recipes(have)
         else:
             empty_message = "Enter at least one ingredient."
 
     return render_cook_page(
-        ingredient_options, picked=picked, text=text, results=results, empty_message=empty_message
+        ingredient_options,
+        picked=picked,
+        text=text,
+        results=results,
+        empty_message=empty_message,
+        have=have,
+        unknown=unknown,
     )
 
 

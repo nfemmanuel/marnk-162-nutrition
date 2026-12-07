@@ -34,6 +34,8 @@
   {% if empty_message %}
     <p>{{ empty_message }}</p>
   {% elif results is not none %}
+    {% if have %}<p>We read: {{ have | join(", ") }}</p>{% endif %}
+    {% if unknown %}<p>We couldn't read: {{ unknown | join(", ") }}. Try another name for it.</p>{% endif %}
     {% if results %}
       {% for result in results %}
         {% set recipe = result.recipe %}

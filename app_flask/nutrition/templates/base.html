@@ -24,9 +24,10 @@
 </header>
 
 <section class="content">
-  {% for message in get_flashed_messages() %}
-    <p class="flash">{{ message }}</p>
-  {% endfor %}
+  {# Login and registration move this include inside their forms. #}
+  {% block flash_messages %}
+    {% include "_flash_messages.html" %}
+  {% endblock %}
   {% block content %}{% endblock %}
 </section>
 

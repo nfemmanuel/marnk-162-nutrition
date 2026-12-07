@@ -1,11 +1,13 @@
 {% extends "base.html" %}
 
 {% block title %}Log in{% endblock %}
+{% block flash_messages %}{% endblock %}
 
 {% block content %}
   <h2>Log in</h2>
-  <form method="post">
+  <form method="post" class="auth-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% include "_flash_messages.html" %}
     <label for="email">Email</label>
     <input
       id="email"
