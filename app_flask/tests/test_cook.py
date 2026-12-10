@@ -1,4 +1,4 @@
-"""Tests for the "what can I cook" page (NUT-29).
+"""Tests for manual and My Kitchen recipe searches (NUT-29, NUT-44).
 
 Each test uses an in-memory database and Flask's test client, so it goes
 through the real route.
@@ -9,6 +9,7 @@ import unittest
 
 from app_flask.nutrition import create_app
 from app_flask.nutrition.db import db
+from app_flask.nutrition.inventory_service import add_inventory_item
 from app_flask.nutrition.models import Recipe, RecipeIngredient
 from app_flask.nutrition.user_service import create_user
 
@@ -28,7 +29,12 @@ class CookPageTest(unittest.TestCase):
     def setUp(self):
         """Make a test app with an in-memory database and two recipes."""
         self.app = create_app(
-            {"TESTING": True, "SECRET_KEY": "test", "SQLALCHEMY_DATABASE_URI": "sqlite://", "WTF_CSRF_ENABLED": False}
+            {
+                "TESTING": True,
+                "SECRET_KEY": "test",
+                "SQLALCHEMY_DATABASE_URI": "sqlite://",
+                "WTF_CSRF_ENABLED": False,
+            }
         )
         self.context = self.app.app_context()
         self.context.push()
@@ -49,6 +55,10 @@ class CookPageTest(unittest.TestCase):
         response = self.client.get("/cook", query_string={"ingredients": text})
         self.assertEqual(response.status_code, 200)
         return response.get_data(as_text=True)
+
+    def log_in(self, email):
+        """Start a session for an existing test user."""
+        self.client.post("/login", data={"email": email, "password": "secret123"})
 
     def test_get_shows_form(self):
         """The page loads with a form and no results."""
@@ -73,6 +83,7 @@ class CookPageTest(unittest.TestCase):
         """The typed ingredients stay in the box after a search."""
         page = self.search("eggs, butter")
         self.assertIn("eggs, butter</textarea>", page)
+        self.assertNotIn("Using ingredients from My Kitchen", page)
 
     def test_post_not_allowed(self):
         """Searching is a GET only, so a POST is refused."""
@@ -85,13 +96,13 @@ class CookPageTest(unittest.TestCase):
         self.assertIn("Omelette", page)
 
     def test_quantity_in_front_is_ignored(self):
-        """"2 eggs, butter" finds the recipe that uses eggs and butter."""
+        """ "2 eggs, butter" finds the recipe that uses eggs and butter."""
         page = self.search("2 eggs, butter")
         self.assertLess(page.index("Omelette"), page.index("Pancakes"))
         self.assertNotIn("Still needed: eggs", page)
 
     def test_trailing_punctuation_is_ignored(self):
-        """"eggs." matches eggs."""
+        """ "eggs." matches eggs."""
         page = self.search("eggs.")
         self.assertIn("Omelette", page)
 
@@ -101,12 +112,12 @@ class CookPageTest(unittest.TestCase):
         self.assertIn("Omelette", page)
 
     def test_fraction_and_unit_are_ignored(self):
-        """"1/2 cup flour" and "1 1/2 cups flour" are just flour."""
+        """ "1/2 cup flour" and "1 1/2 cups flour" are just flour."""
         for typed in ("1/2 cup flour", "1 1/2 cups flour"):
             self.assertIn("Pancakes", self.search(typed), typed)
 
     def test_metric_unit_is_ignored(self):
-        """"200g chicken" and "200G chicken" are just chicken."""
+        """ "200g chicken" and "200G chicken" are just chicken."""
         add_recipe("Chicken Rice", ["Chicken", "Rice"])
         for typed in ("200g chicken", "200G chicken"):
             self.assertIn("Chicken Rice", self.search(typed), typed)
@@ -141,27 +152,90 @@ class CookPageTest(unittest.TestCase):
     def test_logged_in_sees_save_button(self):
         """A logged-in user gets a Save button on each result."""
         create_user("ana@example.com", "secret123")
-        self.client.post("/login", data={"email": "ana@example.com", "password": "secret123"})
+        self.log_in("ana@example.com")
         page = self.search("eggs, butter")
         self.assertEqual(page.count(">Save<"), 2)
+
+    def test_inventory_search_requires_login(self):
+        """A guest must log in to search from a saved kitchen."""
+        response = self.client.get("/cook/inventory")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.location.startswith("/login?"))
+
+    def test_inventory_search_uses_only_the_logged_in_users_ingredients(self):
+        """Switching accounts changes the matches to the new user's ingredients."""
+        ana = create_user("ana@example.com", "secret123")
+        ben = create_user("ben@example.com", "secret123")
+        add_inventory_item(ana.id, "butter")
+        add_inventory_item(ben.id, "flour")
+        add_inventory_item(ben.id, "milk")
+
+        self.log_in(ana.email)
+        response = self.client.get(
+            "/cook/inventory", query_string={"ingredients": "flour"}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Omelette", response.data)
+        self.assertNotIn(b"Pancakes", response.data)
+        self.assertIn(b"butter</textarea>", response.data)
+        self.assertIn(b"Using ingredients from My Kitchen", response.data)
+        self.assertIn(b'action="/cook"', response.data)
+        self.assertIn(b">Save<", response.data)
+
+        self.client.post("/logout")
+        self.log_in(ben.email)
+        response = self.client.get("/cook/inventory")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Pancakes", response.data)
+        self.assertNotIn(b"Omelette", response.data)
+        self.assertIn(b"Still needed: eggs</p>", response.data)
+
+    def test_empty_kitchen_message_when_another_user_has_ingredients(self):
+        """An empty kitchen points back to My Kitchen even when another user has food."""
+        create_user("ana@example.com", "secret123")
+        ben = create_user("ben@example.com", "secret123")
+        add_inventory_item(ben.id, "eggs")
+
+        self.log_in("ana@example.com")
+        response = self.client.get("/cook/inventory")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Your kitchen is empty", response.data)
+        self.assertIn(
+            b'Add an ingredient in <a href="/inventory">My Kitchen</a>', response.data
+        )
+        self.assertNotIn(b"Omelette", response.data)
+        self.assertNotIn(b"Pancakes", response.data)
+
+    def test_kitchen_with_only_salt_has_no_matches(self):
+        """A kitchen with only a staple gets the no-matches message."""
+        ana = create_user("ana@example.com", "secret123")
+        add_inventory_item(ana.id, "salt")
+        self.log_in(ana.email)
+
+        page = self.client.get("/cook/inventory")
+
+        self.assertIn(b"No recipes yet", page.data)
+        self.assertNotIn(b"Your kitchen is empty", page.data)
 
     # NUT-60: read what the user typed as one of our ingredient names
 
     def test_filler_words_are_dropped(self):
-        """"fresh eggs" is read as eggs."""
+        """ "fresh eggs" is read as eggs."""
         page = self.search("fresh eggs")
         self.assertIn("Omelette", page)
         self.assertIn("We read: eggs", page)
 
     def test_close_typo_is_corrected(self):
-        """"chiken" is read as chicken."""
+        """ "chiken" is read as chicken."""
         add_recipe("Chicken Rice", ["Chicken", "Rice"])
         page = self.search("chiken")
         self.assertIn("Chicken Rice", page)
         self.assertIn("We read: chicken", page)
 
     def test_synonym_is_mapped(self):
-        """"zucchini" is read as courgettes, the name our recipes use."""
+        """ "zucchini" is read as courgettes, the name our recipes use."""
         add_recipe("Courgette Bake", ["Courgettes", "Cheese"])
         page = self.search("zucchini")
         self.assertIn("Courgette Bake", page)
@@ -181,26 +255,26 @@ class CookPageTest(unittest.TestCase):
         self.assertIn("No recipes yet", page)
 
     def test_short_real_word_is_not_changed(self):
-        """"pear" is not turned into "pea" (Alex's review)."""
+        """ "pear" is not turned into "pea" (Alex's review)."""
         add_recipe("Pea Soup", ["Peas", "Ham"])
         page = self.search("pear")
         self.assertNotIn("Pea Soup", page)
         self.assertIn("We couldn't read: pear", page)
 
     def test_bell_pepper_is_not_read_as_belly(self):
-        """"bell" is not turned into "belly" (Alex's review)."""
+        """ "bell" is not turned into "belly" (Alex's review)."""
         add_recipe("Pork Belly", ["Pork Belly", "Pepper"])
         page = self.search("bell pepper")
         self.assertNotIn("belly pepper", page)
 
     def test_synonym_works_singular_and_plural(self):
-        """"green onion" and "green onions" both read as spring onions (Alex's review)."""
+        """ "green onion" and "green onions" both read as spring onions (Alex's review)."""
         add_recipe("Spring Omelette", ["Spring Onions", "Eggs"])
         for typed in ("green onion", "green onions"):
             self.assertIn("We read: spring onions", self.search(typed), typed)
 
     def test_more_describing_words_are_dropped(self):
-        """"finely chopped onion" is read as onion."""
+        """ "finely chopped onion" is read as onion."""
         add_recipe("Onion Soup", ["Onion", "Butter"])
         self.assertIn("We read: onion", self.search("finely chopped onion"))
 
