@@ -7,7 +7,7 @@ server receives one app instance, while each test can create an isolated one.
 import os
 
 from flask import Flask, render_template
-from flask_wtf.csrf import CSRFProtect
+from flask_wtf.csrf import CSRFError, CSRFProtect
 
 from .auth import auth_blueprint, login_manager
 from .cook import cook_bp
@@ -53,6 +53,12 @@ def create_app(test_config=None):
 
     # Every POST form must send the csrf_token that its page gave it (NUT-56)
     CSRFProtect(app)
+
+    # A missing or expired token (after 1 hour) gets a page that says what to do (NUT-61)
+    @app.errorhandler(CSRFError)
+    def csrf_error(error):
+        return render_template("csrf_error.html"), 400
+
     db.init_app(app)
     app.cli.add_command(init_db_command)
     app.cli.add_command(seed_recipes_command)
