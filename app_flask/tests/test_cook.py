@@ -10,7 +10,7 @@ import unittest
 from app_flask.nutrition import create_app
 from app_flask.nutrition.db import db
 from app_flask.nutrition.inventory_service import add_inventory_item
-from app_flask.nutrition.models import Recipe, RecipeIngredient
+from app_flask.nutrition.models import Food, Ingredient, Recipe, RecipeIngredient
 from app_flask.nutrition.user_service import create_user
 
 
@@ -79,6 +79,23 @@ class CookPageTest(unittest.TestCase):
         self.assertIn("milk", page)
         self.assertIn("flour", page)
 
+    def test_ordinary_list_shows_a_partial_match_and_missing_ingredients(self):
+        """A short fridge list shows a closest recipe even when several things are missing."""
+        add_recipe(
+            "Chicken Curry",
+            ["Chicken Breast", "Eggplant", "Curry Paste", "Coconut Milk"],
+        )
+        for fdc_id, name in ((1, "chicken"), (2, "onion"), (3, "rice")):
+            db.session.add(
+                Food(fdc_id=fdc_id, description=name, calories=0, protein=0, carbs=0, fat=0)
+            )
+            db.session.add(Ingredient(name=name, fdc_id=fdc_id))
+        db.session.commit()
+
+        page = self.search("chicken, onion, rice")
+        self.assertIn("Chicken Curry", page)
+        self.assertIn("Still needed: coconut milk, curry paste, eggplant", page)
+
     def test_search_keeps_typed_text(self):
         """The typed ingredients stay in the box after a search."""
         page = self.search("eggs, butter")
@@ -99,17 +116,25 @@ class CookPageTest(unittest.TestCase):
         """ "2 eggs, butter" finds the recipe that uses eggs and butter."""
         page = self.search("2 eggs, butter")
         self.assertLess(page.index("Omelette"), page.index("Pancakes"))
-        self.assertNotIn("Still needed: eggs", page)
+        self.assertIn("You have everything.", page)
+
+    def test_quantity_and_trailing_punctuation_are_ignored(self):
+        """"2 eggs." is read as eggs."""
+        page = self.search("2 eggs.")
+        self.assertIn("Omelette", page)
+        self.assertIn("Still needed: butter", page)
 
     def test_trailing_punctuation_is_ignored(self):
         """ "eggs." matches eggs."""
         page = self.search("eggs.")
         self.assertIn("Omelette", page)
+        self.assertIn("Still needed: butter", page)
 
     def test_semicolon_separated(self):
         """A semicolon splits ingredients like a comma."""
         page = self.search("eggs; butter")
         self.assertIn("Omelette", page)
+        self.assertIn("You have everything.", page)
 
     def test_fraction_and_unit_are_ignored(self):
         """ "1/2 cup flour" and "1 1/2 cups flour" are just flour."""

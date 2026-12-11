@@ -13,7 +13,7 @@
     {% endif %}
   {% endif %}
   <form action="{{ url_for('cook.cook') }}" method="get">
-    <label for="ingredients">Ingredients you have (separate with commas or new lines)</label>
+    <label for="ingredients">Ingredients you have (separate with commas, semicolons or new lines)</label>
     <textarea id="ingredients" name="ingredients" rows="4" placeholder="chicken, onion, rice">{{ text }}</textarea>
     {% if ingredient_options %}
       <details{% if picked %} open{% endif %}>
