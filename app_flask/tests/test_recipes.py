@@ -20,6 +20,7 @@ def sample_meal(number, name=None):
 
 class APIValidationTest(unittest.TestCase):
     def test_valid_record(self):
+        """A valid API record is normalized with source metadata."""
         record = validate_meal(sample_meal(52795, "Chicken Handi"))
         self.assertEqual(record["source_id"], "52795")
         self.assertEqual(record["ingredients"][0]["amount"], "1 cup")
@@ -28,6 +29,7 @@ class APIValidationTest(unittest.TestCase):
         self.assertIn("lookup.php?i=52795", record["source_url"])
 
     def test_instruction_steps_preserve_order_and_drop_blank_lines(self):
+        """Instruction text keeps its order and excludes blank lines."""
         meal = sample_meal(1)
         meal["strInstructions"] = "First step.\n\nSecond step.\n\n"
 
@@ -35,23 +37,45 @@ class APIValidationTest(unittest.TestCase):
 
         self.assertEqual(record["instructions"], ["First step.", "Second step."])
 
+    def test_instruction_headings_and_numbering_are_removed(self):
+        """Step labels are removed without changing decimal quantities."""
+        meal = sample_meal(1)
+        meal["strInstructions"] = (
+            "STEP 1\n"
+            "1. STEP 1\n"
+            "1. 1. Clean and cut the vegetables.\n"
+            "2\n"
+            "Add 1.5 cups flour."
+        )
+
+        record = validate_meal(meal)
+
+        self.assertEqual(
+            record["instructions"],
+            ["Clean and cut the vegetables.", "Add 1.5 cups flour."],
+        )
+
     def test_missing_instructions_are_an_empty_list(self):
+        """A record without instructions normalizes to an empty list."""
         meal = sample_meal(1)
         meal.pop("strInstructions")
 
         self.assertEqual(validate_meal(meal)["instructions"], [])
 
     def test_missing_amount_is_rejected(self):
+        """An ingredient without an amount invalidates the record."""
         item = sample_meal(1)
         item["strMeasure2"] = ""
         self.assertIsNone(validate_meal(item))
 
     def test_orphan_amount_is_rejected(self):
+        """An amount without an ingredient invalidates the record."""
         item = sample_meal(1)
         item["strMeasure3"] = "2 tsp"
         self.assertIsNone(validate_meal(item))
 
     def test_duplicates_and_invalid_records_excluded(self):
+        """Downloading excludes duplicate and invalid API records."""
         def fake_fetch(term):
             if term == "chicken":
                 return [{"idMeal": "bad"}, sample_meal(1), sample_meal(1)] + [
@@ -65,6 +89,7 @@ class APIValidationTest(unittest.TestCase):
         self.assertEqual(len({r["source_id"] for r in records}), 40)
 
     def test_round_robin_includes_later_search_terms(self):
+        """Downloading rotates across search terms before taking more results."""
         from app_flask.nutrition.recipe_api import SEARCH_TERMS
 
         def fake_fetch(term):
@@ -83,6 +108,7 @@ class APIValidationTest(unittest.TestCase):
         self.assertEqual(records[len(SEARCH_TERMS)]["name"], "chicken 1")
 
     def test_insufficient_records_is_error(self):
+        """Downloading fewer valid recipes than requested raises an error."""
         with self.assertRaises(ValueError):
             download_recipes(40, lambda term: [])
 
@@ -100,6 +126,7 @@ class RecipeSeedTest(unittest.TestCase):
         self.context.pop()
 
     def test_import_and_repeat_are_idempotent(self):
+        """Repeated seeding does not duplicate recipes or their steps."""
         entries = [validate_meal(sample_meal(i)) for i in range(1, 41)]
         with patch("app_flask.nutrition.seed.download_recipes", return_value=(entries, 2)):
             runner = self.app.test_cli_runner()
@@ -118,6 +145,7 @@ class RecipeSeedTest(unittest.TestCase):
         )
 
     def test_seed_adds_steps_to_an_existing_recipe(self):
+        """Seeding fills missing steps on an already stored recipe."""
         recipe = Recipe(
             name="Recipe 1",
             source="TheMealDB",
@@ -145,6 +173,7 @@ class RecipeSeedTest(unittest.TestCase):
         )
 
     def test_download_failure_does_not_change_tables(self):
+        """A failed download leaves the recipe tables unchanged."""
         with patch("app_flask.nutrition.seed.download_recipes", side_effect=ValueError("offline")):
             result = self.app.test_cli_runner().invoke(args=["seed-recipes"])
         self.assertNotEqual(result.exit_code, 0)
@@ -153,6 +182,7 @@ class RecipeSeedTest(unittest.TestCase):
 
 class CommandContextTest(unittest.TestCase):
     def test_seed_cli_runs_without_manual_app_context(self):
+        """The seed command creates its own application context."""
         app = create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": "sqlite://"})
         records = [validate_meal(sample_meal(i)) for i in range(1, 31)]
         with patch("app_flask.nutrition.seed.download_recipes", return_value=(records, 0)):

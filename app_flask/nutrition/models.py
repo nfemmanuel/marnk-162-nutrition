@@ -67,6 +67,8 @@ class RecipeIngredient(db.Model):
 
 
 class RecipeStep(db.Model):
+    """An ordered instruction belonging to a recipe."""
+
     __tablename__ = "recipe_steps"
 
     id = db.Column(db.Integer, primary_key=True)
