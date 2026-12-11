@@ -1,10 +1,12 @@
 """Fetch and validate recipe ingredients and measures from TheMealDB."""
 
 import json
+import re
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 BASE_URL = "https://www.themealdb.com/api/json/v1/1/search.php"
+STEP_LABEL = re.compile(r"^(?:step\s*\d+[.:)]?\s*|\d+[.:)]\s+)+", re.I)
 SEARCH_TERMS = (
     "chicken", "rice", "pasta", "beef", "fish", "salmon", "egg", "soup",
     "potato", "curry", "vegetarian", "lentil", "pork", "noodle", "bean",
@@ -40,6 +42,12 @@ def validate_meal(meal):
     if len(ingredients) < 2:
         return None
 
+    instructions = []
+    for line in (meal.get("strInstructions") or "").splitlines():
+        line = STEP_LABEL.sub("", line.strip()).strip()
+        if line and not line.isdigit():
+            instructions.append(line)
+
     return {
         "name": name,
         "source": "TheMealDB",
@@ -47,6 +55,7 @@ def validate_meal(meal):
         # An API lookup URL, not an unverified website permalink.
         "source_url": f"https://www.themealdb.com/api/json/v1/1/lookup.php?i={meal_id}",
         "ingredients": ingredients,
+        "instructions": instructions,
     }
 
 

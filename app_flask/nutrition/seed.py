@@ -4,7 +4,7 @@ import click
 from flask.cli import with_appcontext
 
 from .db import db
-from .models import Recipe, RecipeIngredient
+from .models import Recipe, RecipeIngredient, RecipeStep
 from .recipe_api import download_recipes
 
 
@@ -27,6 +27,11 @@ def seed_recipes_command(count):
             )
         ).scalar_one_or_none()
         if existing is not None:
+            if not existing.steps:
+                existing.steps.extend(
+                    RecipeStep(step_number=index, text=text)
+                    for index, text in enumerate(entry["instructions"], start=1)
+                )
             continue
         recipe = Recipe(
             name=entry["name"], source=entry["source"],
@@ -34,6 +39,8 @@ def seed_recipes_command(count):
         )
         for ingredient in entry["ingredients"]:
             recipe.ingredients.append(RecipeIngredient(**ingredient))
+        for index, text in enumerate(entry["instructions"], start=1):
+            recipe.steps.append(RecipeStep(step_number=index, text=text))
         db.session.add(recipe)
         added += 1
     try:

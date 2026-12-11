@@ -49,6 +49,12 @@ class Recipe(db.Model):
     ingredients = db.relationship(
         "RecipeIngredient", backref="recipe", cascade="all, delete-orphan"
     )
+    steps = db.relationship(
+        "RecipeStep",
+        backref="recipe",
+        cascade="all, delete-orphan",
+        order_by="RecipeStep.step_number",
+    )
 
 
 class RecipeIngredient(db.Model):
@@ -58,6 +64,18 @@ class RecipeIngredient(db.Model):
     recipe_id = db.Column(db.Integer, db.ForeignKey("recipes.id"), nullable=False)
     name = db.Column(db.String(120), nullable=False)
     amount = db.Column(db.String(100), nullable=False)
+
+
+class RecipeStep(db.Model):
+    """An ordered instruction belonging to a recipe."""
+
+    __tablename__ = "recipe_steps"
+
+    id = db.Column(db.Integer, primary_key=True)
+    recipe_id = db.Column(db.Integer, db.ForeignKey("recipes.id"), nullable=False)
+    step_number = db.Column(db.Integer, nullable=False)
+    text = db.Column(db.Text, nullable=False)
+    __table_args__ = (db.UniqueConstraint("recipe_id", "step_number"),)
 
 
 class Food(db.Model):

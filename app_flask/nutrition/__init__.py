@@ -15,6 +15,7 @@ from .db import db, init_db_command
 from .home import home_bp
 from .inventory import inventory_blueprint
 from .macros import seed_ingredients_command
+from .recipes import recipes_bp
 from .saved import saved_blueprint
 from .seed import seed_recipes_command
 from . import models  # noqa: F401  (loads the tables so the database knows about them)
@@ -70,6 +71,7 @@ def create_app(test_config=None):
     app.register_blueprint(auth_blueprint)
     app.register_blueprint(home_bp)
     app.register_blueprint(cook_bp)
+    app.register_blueprint(recipes_bp)
     app.register_blueprint(saved_blueprint)
     app.register_blueprint(inventory_blueprint)
 
