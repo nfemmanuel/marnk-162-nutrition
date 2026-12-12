@@ -73,6 +73,8 @@ def cook():
             if typed:
                 have, unknown = read(typed)
             have.extend(sorted(picked))
+            # A typed ingredient can also be selected in the picker.
+            have = list(dict.fromkeys(have))
             results = match_recipes(have)
         else:
             empty_message = "Enter at least one ingredient."
