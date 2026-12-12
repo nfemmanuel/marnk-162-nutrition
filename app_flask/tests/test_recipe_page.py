@@ -58,6 +58,32 @@ class RecipePageTest(unittest.TestCase):
         self.assertIn(b"1 cup Rice", page.data)
         self.assertLess(page.data.index(b"Cook the rice."), page.data.index(b"Add the chicken."))
 
+    def test_guest_recipe_page_links_back_to_search(self):
+        page = self.client.get(f"/recipes/{self.recipe.id}")
+
+        self.assertIn(b'href="/cook">Back to recipe search</a>', page.data)
+        self.assertNotIn(f'action="/saved/{self.recipe.id}"'.encode(), page.data)
+
+    def test_signed_in_user_can_save_from_recipe_page(self):
+        create_user("ana@example.com", "secret123")
+        self.client.post(
+            "/login",
+            data={"email": "ana@example.com", "password": "secret123"},
+        )
+        recipe_url = f"/recipes/{self.recipe.id}"
+        save_url = f"/saved/{self.recipe.id}"
+
+        page = self.client.get(recipe_url)
+        self.assertIn(f'action="{save_url}"'.encode(), page.data)
+
+        saved = self.client.post(
+            save_url,
+            headers={"Referer": f"http://localhost{recipe_url}"},
+            follow_redirects=True,
+        )
+        self.assertEqual(saved.request.path, recipe_url)
+        self.assertIn(b'<span class="saved">Saved</span>', saved.data)
+
     def test_missing_recipe_is_not_found(self):
         self.assertEqual(self.client.get("/recipes/999").status_code, 404)
 
