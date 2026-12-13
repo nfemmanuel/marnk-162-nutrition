@@ -1,26 +1,94 @@
-"""Add, list, remove and buy the items on a user's to-buy list (NUT-74).
+"""Add, list, change, remove and buy the items on a user's to-buy list (NUT-74).
 
 Every function takes the logged-in user's ID and every query filters by it,
-so one user's list is never read or changed for another.
+so one user's list is never read or changed for another. Amounts use the same
+units as My Kitchen, so a bought item can take its amount there.
 """
 
 from .db import db
+from .inventory_service import MAX_QUANTITY
 from .models import InventoryItem, ShoppingItem, User
 
+# Recipe units that mean the same as one of My Kitchen's units
+RECIPE_UNITS = {"g": "g", "kg": "kg", "ml": "ml", "l": "l", "cup": "cups", "cups": "cups"}
 
-def add_shopping_items(user_id, names):
+# Words after a bare number that still mean whole pieces: "1 chopped" onion is 1 pcs.
+# Every word must be one of these, so "5 chopped cloves" of garlic is not 5 pcs.
+PIECE_WORDS = {
+    "chopped", "sliced", "diced", "minced", "large", "medium", "small", "whole",
+    "finely", "thinly", "roughly", "beaten", "halved", "peeled",
+}
+
+FRACTIONS = {"½": 0.5, "¼": 0.25, "¾": 0.75, "⅓": 1 / 3, "⅔": 2 / 3}
+
+
+def _number(word):
+    """Return the number a word means ("2", "0.5", "1/2", "½"), or None."""
+    if word in FRACTIONS:
+        return FRACTIONS[word]
+    top, slash, bottom = word.partition("/")
+    try:
+        if slash:
+            return float(top) / float(bottom)
+        return float(word)
+    except (ValueError, ZeroDivisionError):
+        return None
+
+
+def amount_from_recipe(text):
+    """Turn a recipe amount into (quantity, unit) in My Kitchen's units, or (None, None).
+
+    "100g" -> (100, "g"), "1 1/2 cups" -> (1.5, "cups"), "2" or "1 chopped"
+    -> (2, "pcs") and (1, "pcs"). Amounts in other units ("2 tbs", "3 cloves",
+    "5 chopped cloves", "Pinch") give no amount, so the list never shows a wrong one.
+    """
+    words = text.strip().lower().split()
+    if not words:
+        return None, None
+    # Split a number stuck to its unit: "100g" -> "100", "g"
+    first = words[0]
+    letters_start = len(first)
+    while letters_start > 0 and first[letters_start - 1].isalpha():
+        letters_start -= 1
+    if 0 < letters_start < len(first):
+        words = [first[:letters_start], first[letters_start:]] + words[1:]
+
+    quantity = _number(words[0])
+    # The same limits as a typed amount; "not (...)" also refuses nan
+    if quantity is None or not 0 < quantity <= MAX_QUANTITY:
+        return None, None
+    rest = words[1:]
+    # A fraction after a whole number: "1 1/2", "1 ½"
+    if rest and ("/" in rest[0] or rest[0] in FRACTIONS) and _number(rest[0]):
+        quantity += _number(rest[0])
+        rest = rest[1:]
+
+    if all(word in PIECE_WORDS for word in rest):
+        unit = "pcs"
+    elif rest[0] in RECIPE_UNITS:
+        unit = RECIPE_UNITS[rest[0]]
+    else:
+        return None, None
+    return round(quantity, 2), unit
+
+
+def add_shopping_items(user_id, names, amounts=None):
     """Put names on the user's list in one transaction. Return how many were new.
 
-    Blank names and names already on the list are skipped.
+    `amounts` can map a name to its (quantity, unit). Blank names and names
+    already on the list are skipped, so adding the same recipe twice doesn't
+    double anything.
     """
     if db.session.get(User, user_id) is None:
         return 0
+    amounts = amounts or {}
     added = set()
     for name in names:
         name = name.strip().lower()
         if not name or name in added or db.session.get(ShoppingItem, (user_id, name)):
             continue
-        db.session.add(ShoppingItem(user_id=user_id, name=name))
+        quantity, unit = amounts.get(name, (None, None))
+        db.session.add(ShoppingItem(user_id=user_id, name=name, quantity=quantity, unit=unit))
         added.add(name)
     db.session.commit()
     return len(added)
@@ -36,6 +104,30 @@ def list_shopping_items(user_id):
     return db.session.execute(query).scalars().all()
 
 
+def list_shopping_rows(user_id):
+    """Return the user's ShoppingItem rows from A to Z, with their amounts."""
+    query = (
+        db.select(ShoppingItem)
+        .where(ShoppingItem.user_id == user_id)
+        .order_by(ShoppingItem.name)
+    )
+    return db.session.execute(query).scalars().all()
+
+
+def set_shopping_amount(user_id, name, quantity, unit):
+    """Change the amount of one item on the user's list. Return whether it is there.
+
+    The quantity and unit should come from read_amount(); None clears the amount.
+    """
+    item = db.session.get(ShoppingItem, (user_id, name.strip().lower()))
+    if item is None:
+        return False
+    item.quantity = quantity
+    item.unit = unit
+    db.session.commit()
+    return True
+
+
 def remove_shopping_item(user_id, name):
     """Take a name off the user's list. Return whether it was there."""
     item = db.session.get(ShoppingItem, (user_id, name.strip().lower()))
@@ -49,15 +141,20 @@ def remove_shopping_item(user_id, name):
 def buy_shopping_item(user_id, name):
     """Move a name from the user's list into their kitchen. Return whether it was listed.
 
-    Both changes are saved in one transaction. If the kitchen already has the
-    name, it is only taken off the list.
+    Both changes are saved in one transaction. A new kitchen item gets the
+    bought amount. If the kitchen already has the item in the same unit, the
+    amounts are added up ("6 pcs" + "6 pcs" = "12 pcs"); otherwise the kitchen
+    amount is left as it is, since the two can't be added.
     """
     name = name.strip().lower()
     item = db.session.get(ShoppingItem, (user_id, name))
     if item is None:
         return False
+    kitchen = db.session.get(InventoryItem, (user_id, name))
+    if kitchen is None:
+        db.session.add(InventoryItem(user_id=user_id, name=name, quantity=item.quantity, unit=item.unit))
+    elif item.quantity is not None and kitchen.quantity is not None and kitchen.unit == item.unit:
+        kitchen.quantity += item.quantity
     db.session.delete(item)
-    if db.session.get(InventoryItem, (user_id, name)) is None:
-        db.session.add(InventoryItem(user_id=user_id, name=name))
     db.session.commit()
     return True
