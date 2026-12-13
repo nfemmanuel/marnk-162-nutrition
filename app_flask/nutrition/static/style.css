@@ -319,6 +319,21 @@ article button[type="submit"],
     margin-top: 0.5rem;
 }
 
+@media (max-width: 576px) {
+    .inventory li {
+        flex-wrap: wrap;
+    }
+
+    .inventory .edit-amount[open] {
+        flex-basis: 100%;
+        order: 1;
+    }
+
+    .amount-fields input {
+        min-width: 0;
+    }
+}
+
 /* NUT-74: to-buy button on the recipe page */
 .to-buy-button {
     margin-top: 1rem;

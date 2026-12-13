@@ -72,6 +72,28 @@ class IngredientPickerTest(unittest.TestCase):
         self.assertIn(b"You have everything.", response.data)
         self.assertIn(b"rice</textarea>", response.data)
 
+    def test_cook_lists_each_recognized_ingredient_once_in_first_seen_order(self):
+        response = self.client.get(
+            "/cook",
+            query_string={"ingredients": "rice, chicken, Rice", "picked": "chicken"},
+        )
+
+        self.assertIn(b"<p>We read: rice, chicken</p>", response.data)
+        self.assertIn(b"You have everything.", response.data)
+
+    def test_inventory_search_lists_each_saved_ingredient_once(self):
+        with self.app.app_context():
+            create_user("ana@example.com", "secret123")
+        self.client.post("/login", data={"email": "ana@example.com", "password": "secret123"})
+        self.client.post(
+            "/inventory", data={"ingredients": "rice, Chicken, Rice", "picked": "chicken"}
+        )
+
+        response = self.client.get("/cook/inventory")
+
+        self.assertIn(b">chicken, rice</textarea>", response.data)
+        self.assertIn(b"Chicken Rice", response.data)
+
     def test_picks_skip_the_reader(self):
         """Only typed names go through read(); picks are catalogue names already (NUT-60)."""
         with patch("app_flask.nutrition.cook.read", return_value=(["rice"], [])) as reader:

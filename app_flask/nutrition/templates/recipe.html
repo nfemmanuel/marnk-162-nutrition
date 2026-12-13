@@ -4,7 +4,9 @@
 
 {% block content %}
 <main>
+  <a href="{{ url_for('cook.cook') }}">Back to recipe search</a>
   <h2>{{ recipe.name }}</h2>
+  {% include "_save_button.html" %}
 
   <section>
     <h3>Ingredients</h3>
