@@ -2,7 +2,8 @@
 
 Each test uses an in-memory database and Flask's test client, so it goes
 through the real routes. Ana is logged in; Ben is a second user. The recipe
-needs chicken, rice, onion and salt; salt is a staple, so it is never missing.
+needs 1.2 kg chicken, 1 cup rice, 2 tbs onion and salt; salt is a staple,
+so it is never missing.
 Run from the repo root:  python -m unittest discover -s app_flask/tests -t .
 """
 
@@ -11,9 +12,40 @@ import unittest
 from app_flask.nutrition import create_app
 from app_flask.nutrition.db import db
 from app_flask.nutrition.inventory_service import add_inventory_item, list_inventory_items
-from app_flask.nutrition.models import Recipe, RecipeIngredient
-from app_flask.nutrition.shopping_service import add_shopping_items, list_shopping_items
+from app_flask.nutrition.models import Recipe, RecipeIngredient, ShoppingItem
+from app_flask.nutrition.shopping_service import (
+    add_shopping_items,
+    amount_from_recipe,
+    list_shopping_items,
+)
 from app_flask.nutrition.user_service import create_user, delete_user
+
+
+class AmountFromRecipeTest(unittest.TestCase):
+    """amount_from_recipe() reads recipe amounts that fit My Kitchen's units."""
+
+    def test_amounts_in_kitchen_units(self):
+        """Weights, volumes, cups and plain counts are read, even "100g" and "1 ½"."""
+        examples = {
+            "100g": (100, "g"),
+            "1.2 kg": (1.2, "kg"),
+            "1 L": (1, "l"),
+            "3 Cups": (3, "cups"),
+            "¼ cup": (0.25, "cups"),
+            "1 1/2": (1.5, "pcs"),
+            "1 ½": (1.5, "pcs"),
+            "2": (2, "pcs"),
+            "1 chopped": (1, "pcs"),
+        }
+        for text, amount in examples.items():
+            with self.subTest(text=text):
+                self.assertEqual(amount_from_recipe(text), amount)
+
+    def test_other_amounts_are_left_empty(self):
+        """Spoons, cloves, words and nonsense give no amount rather than a wrong one."""
+        for text in ["2 tbs", "3 cloves", "5 chopped cloves", "Pinch", "To taste", "", "0", "1/0", "inf"]:
+            with self.subTest(text=text):
+                self.assertEqual(amount_from_recipe(text), (None, None))
 
 
 class ToBuyTest(unittest.TestCase):
@@ -29,7 +61,8 @@ class ToBuyTest(unittest.TestCase):
         db.create_all()
         recipe = Recipe(name="Chicken Rice", source="test", source_id="chicken-rice", source_url="")
         recipe.ingredients.extend(
-            RecipeIngredient(name=name, amount="1") for name in ["Chicken", "Rice", "Onion", "Salt"]
+            RecipeIngredient(name=name, amount=amount)
+            for name, amount in [("Chicken", "1.2 kg"), ("Rice", "1 cup"), ("Onion", "2 tbs"), ("Salt", "To taste")]
         )
         db.session.add(recipe)
         db.session.commit()
@@ -46,6 +79,11 @@ class ToBuyTest(unittest.TestCase):
         db.drop_all()
         db.engine.dispose()
         self.context.pop()
+
+    def shopping_item(self, name, user_id=None):
+        """Return one stored to-buy item (Ana's by default), read fresh from the database."""
+        db.session.expire_all()
+        return db.session.get(ShoppingItem, (user_id or self.ana, name))
 
     def test_recipe_page_shows_what_is_missing(self):
         """With rice at home, the button lists chicken and onion, not salt."""
@@ -64,6 +102,15 @@ class ToBuyTest(unittest.TestCase):
 
         self.assertEqual(response.headers["Location"], self.recipe_url)
         self.assertEqual(list_shopping_items(self.ana), ["chicken", "onion"])
+
+    def test_added_items_get_the_recipes_amounts(self):
+        """Chicken and rice get their recipe amounts; "2 tbs" onion gets none."""
+        self.client.post(self.add_url)
+
+        page = self.client.get("/to-buy").get_data(as_text=True)
+        self.assertIn('chicken · <span class="amount">1.2 kg</span>', page)
+        self.assertIn('rice · <span class="amount">1 cup</span>', page)
+        self.assertIsNone(self.shopping_item("onion").quantity)
 
     def test_adding_twice_does_not_duplicate(self):
         """A second click, or a name already on the list, adds nothing new."""
@@ -99,6 +146,38 @@ class ToBuyTest(unittest.TestCase):
         self.assertIn('href="/to-buy">To buy</a>', page)
         self.assertLess(page.index("chicken"), page.index("rice"))
 
+    def test_edit_amount(self):
+        """The edit form changes an item's amount, refuses bad input, and clears it."""
+        add_shopping_items(self.ana, ["rice"])
+
+        page = self.client.post(
+            "/to-buy/amount", data={"name": "rice", "quantity": "1", "unit": "cups"}, follow_redirects=True
+        )
+        self.assertIn(b"rice: 1 cup.", page.data)
+
+        self.client.post("/to-buy/amount", data={"name": "rice", "quantity": "2", "unit": "kg"})
+        self.assertEqual(self.shopping_item("rice").amount(), "2 kg")
+
+        page = self.client.post(
+            "/to-buy/amount", data={"name": "rice", "quantity": "-1", "unit": "kg"}, follow_redirects=True
+        )
+        self.assertIn(b"more than 0", page.data)
+        self.assertEqual(self.shopping_item("rice").amount(), "2 kg")
+
+        self.client.post("/to-buy/amount", data={"name": "rice", "quantity": "", "unit": "kg"})
+        self.assertEqual(self.shopping_item("rice").amount(), "")
+
+    def test_cannot_edit_another_users_amount(self):
+        """Ana's edit form never changes Ben's list."""
+        add_shopping_items(self.ben, ["rice"], {"rice": (1, "kg")})
+
+        page = self.client.post(
+            "/to-buy/amount", data={"name": "rice", "quantity": "9", "unit": "kg"}, follow_redirects=True
+        )
+
+        self.assertIn(b"not on your to-buy list", page.data)
+        self.assertEqual(self.shopping_item("rice", self.ben).amount(), "1 kg")
+
     def test_remove(self):
         """Remove takes an item off the list without adding it to the kitchen."""
         add_shopping_items(self.ana, ["rice", "chicken"])
@@ -117,6 +196,27 @@ class ToBuyTest(unittest.TestCase):
         self.assertIn(b"rice is in your kitchen now.", page.data)
         self.assertEqual(list_shopping_items(self.ana), ["chicken"])
         self.assertEqual(list_inventory_items(self.ana), ["rice"])
+
+    def test_bought_takes_its_amount_into_the_kitchen(self):
+        """A bought item arrives in My Kitchen with the amount from the list."""
+        add_shopping_items(self.ana, ["chicken"], {"chicken": (1.2, "kg")})
+
+        self.client.post("/to-buy/bought", data={"name": "chicken"})
+
+        self.assertIn('chicken · <span class="amount">1.2 kg</span>', self.client.get("/inventory").get_data(as_text=True))
+
+    def test_bought_adds_up_the_same_unit(self):
+        """6 eggs at home plus 6 bought eggs make 12; a different unit leaves the kitchen amount alone."""
+        add_inventory_item(self.ana, "eggs", 6, "pcs")
+        add_inventory_item(self.ana, "milk", 1, "l")
+        add_shopping_items(self.ana, ["eggs", "milk"], {"eggs": (6, "pcs"), "milk": (500, "ml")})
+
+        self.client.post("/to-buy/bought", data={"name": "eggs"})
+        self.client.post("/to-buy/bought", data={"name": "milk"})
+
+        page = self.client.get("/inventory").get_data(as_text=True)
+        self.assertIn('eggs · <span class="amount">12 pcs</span>', page)
+        self.assertIn('milk · <span class="amount">1 l</span>', page)
 
     def test_bought_keeps_an_existing_kitchen_item(self):
         """Buying something already in the kitchen keeps its amount and only clears the list."""
