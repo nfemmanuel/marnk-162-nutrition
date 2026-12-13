@@ -4,7 +4,7 @@
 - **Interviewer:** Alex Korablev
 - **Participant:** a working woman who lives with a roommate; met at a gym group class.
 - **Consent:** she was okay with notes and agreed to have the conversation transcribed by an AI agent.
-- **Edits:** names are removed, and one passage with a personal health detail is replaced with a short note in [square brackets]. Everything else is as transcribed, filler words included. Alex keeps the unedited copy.
+- **Edits:** names are removed, and personal health details are replaced with short notes in [square brackets]. Everything else is as transcribed, filler words included. Alex keeps the unedited copy.
 
 Summary: [P4 in the interview summaries](../README.md)
 
@@ -12,7 +12,7 @@ Summary: [P4 in the interview summaries](../README.md)
 
 **Q: Tell me a bit about your week. Do you mostly cook, eat out, or order in?**
 
-A: Well, okay. [laughs] Uh, my week, what I mostly cook, eat, order. Uh, right now I have almost no time to cook and also I don't really feel like eating in general. My appetite is very low, uh, so usually on S-Sunday I cook myself some dish, uh, one, because I'm too lazy for a second one, uhh, and it lasts me about four days ahead. Uh, so, [sniffles] do I need to say what exactly? Uh, no. Uh, so it turns out I do meal prep for myself four days ahead. I usually don't eat breakfast. Sometimes I might grab something at Einstein Kaffee in the morning, like coffee or matcha. Sometimes, well, probably about five times a week I order food, and another one or two times a week I go out with my friends and eat somewhere.
+A: Well, okay. [laughs] Uh, my week, what I mostly cook, eat, order. Uh, right now I have almost no time to cook and also [health detail removed], uh, so usually on S-Sunday I cook myself some dish, uh, one, because I'm too lazy for a second one, uhh, and it lasts me about four days ahead. Uh, so, [sniffles] do I need to say what exactly? Uh, no. Uh, so it turns out I do meal prep for myself four days ahead. I usually don't eat breakfast. Sometimes I might grab something at Einstein Kaffee in the morning, like coffee or matcha. Sometimes, well, probably about five times a week I order food, and another one or two times a week I go out with my friends and eat somewhere.
 
 **Q: Who do you live with? Do you share food or cooking?**
 
@@ -70,7 +70,7 @@ Uh, I also used an American one, let me check what it's called, it still keeps m
 
 **Q: After you cook, do you ever write down or update anything, like a list, notes, or an app?**
 
-A: Uh, not right now. Like, it comes in phases. [Health details removed. In short: when she counts calories she gets fixated on the numbers, so right now she doesn't count them.] [laughs] I don't even really need to.
+A: Uh, not right now. Like, it comes in phases. [Health details removed.] [laughs] I don't even really need to.
 
 ## Phone or not
 
