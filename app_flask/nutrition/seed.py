@@ -39,6 +39,7 @@ def seed_recipes_command(count):
         recipe = Recipe(
             name=entry["name"], source=entry["source"],
             source_id=entry["source_id"], source_url=entry["source_url"],
+            image_url=entry["image_url"], source_link=entry["source_link"],
         )
         for ingredient in entry["ingredients"]:
             recipe.ingredients.append(RecipeIngredient(**ingredient))

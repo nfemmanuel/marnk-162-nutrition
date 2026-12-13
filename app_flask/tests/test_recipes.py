@@ -147,6 +147,12 @@ class RecipeSeedTest(unittest.TestCase):
         with patch("app_flask.nutrition.seed.download_recipes", return_value=(entries, 2)):
             runner = self.app.test_cli_runner()
             first = runner.invoke(args=["seed-recipes"])
+            self.assertEqual(first.exit_code, 0, first.output)
+            recipe = db.session.query(Recipe).filter_by(source_id="1").one()
+            self.assertEqual(
+                recipe.image_url, "https://www.themealdb.com/images/meals/1.jpg"
+            )
+            self.assertEqual(recipe.source_link, "https://example.com/recipes/1")
             second = runner.invoke(args=["seed-recipes"])
         self.assertEqual(first.exit_code, 0, first.output)
         self.assertIn("added 40", first.output)
