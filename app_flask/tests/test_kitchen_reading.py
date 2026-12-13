@@ -7,15 +7,19 @@ Run from the repo root:  python -m unittest discover -s app_flask/tests -t .
 
 import html
 import unittest
+from unittest import mock
 
 from app_flask.nutrition import create_app
 from app_flask.nutrition.db import db
-from app_flask.nutrition.models import Food, Ingredient
+from app_flask.nutrition.models import Food, Ingredient, InventoryItem, Recipe
 from app_flask.nutrition.inventory_service import (
     add_inventory_item,
     list_inventory_items,
+    kitchen_names,
     list_inventory_rows,
 )
+from app_flask.nutrition.reading import read_keeping_catalogue
+from app_flask.nutrition.shopping_service import list_shopping_items
 from app_flask.nutrition.user_service import create_user
 from app_flask.tests.test_cook import add_recipe
 
@@ -153,6 +157,52 @@ class KitchenReadingTest(unittest.TestCase):
 
         self.assertIn("Tomato Soup", page)
         self.assertNotIn("Tomato Salad", page)
+
+    def store_old_typo(self):
+        """Put "chiken" and "rice" in the kitchen directly, as before NUT-64."""
+        db.session.add(InventoryItem(user_id=self.ana, name="chiken"))
+        db.session.add(InventoryItem(user_id=self.ana, name="rice"))
+        db.session.commit()
+
+    def test_all_three_routes_read_the_kitchen_the_same_way(self):
+        """With "chiken" and "rice" stored, search, recipe page and to-buy agree."""
+        self.store_old_typo()
+        recipe = db.session.scalars(db.select(Recipe).where(Recipe.name == "Chicken Rice")).one()
+
+        search = self.client.get("/cook/inventory").get_data(as_text=True)
+        self.assertIn("Chicken Rice", search)
+        self.assertNotIn("Still needed", search)
+
+        page = self.client.get(f"/recipes/{recipe.id}").get_data(as_text=True)
+        self.assertNotIn("Missing from your kitchen", page)
+
+        self.client.post(f"/to-buy/recipe/{recipe.id}")
+        self.assertEqual(list_shopping_items(self.ana), [])
+
+    def test_kitchen_names_reads_the_stored_names(self):
+        """kitchen_names() gives the read form of each stored name."""
+        self.store_old_typo()
+
+        self.assertEqual(sorted(kitchen_names(self.ana)), ["chicken", "rice"])
+
+    def test_read_keeping_catalogue_keeps_input_order(self):
+        """The result lists names in the order they were given."""
+        self.add_catalogue()
+
+        names, unknown = read_keeping_catalogue(["rice", "diced tomatoes", "chiken", "zzzqq", "eggs"])
+
+        self.assertEqual(names, ["rice", "diced tomatoes", "chicken", "eggs"])
+        self.assertEqual(unknown, ["zzzqq"])
+
+    def test_read_is_skipped_when_every_name_is_in_the_catalogue(self):
+        """No name to read means read() is not called."""
+        self.add_catalogue()
+
+        with mock.patch("app_flask.nutrition.reading.read") as read:
+            names, unknown = read_keeping_catalogue(["diced tomatoes"])
+
+        read.assert_not_called()
+        self.assertEqual((names, unknown), (["diced tomatoes"], []))
 
 
 if __name__ == "__main__":
