@@ -18,6 +18,7 @@ from .macros import seed_ingredients_command
 from .recipes import recipes_bp
 from .saved import saved_blueprint
 from .seed import seed_recipes_command
+from .shopping import shopping_blueprint
 from . import models  # noqa: F401  (loads the tables so the database knows about them)
 
 
@@ -74,6 +75,7 @@ def create_app(test_config=None):
     app.register_blueprint(recipes_bp)
     app.register_blueprint(saved_blueprint)
     app.register_blueprint(inventory_blueprint)
+    app.register_blueprint(shopping_blueprint)
 
     @app.errorhandler(404)
     def page_not_found(error):

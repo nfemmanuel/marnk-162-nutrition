@@ -1,7 +1,10 @@
 """Public recipe detail pages."""
 
 from flask import Blueprint, abort, render_template
+from flask_login import current_user
 
+from .inventory_service import list_inventory_items
+from .matching import missing_ingredients
 from .recipe_service import get_recipe
 
 
@@ -14,4 +17,9 @@ def detail(recipe_id):
     recipe = get_recipe(recipe_id)
     if recipe is None:
         abort(404)
-    return render_template("recipe.html", recipe=recipe)
+    # What a signed-in user still needs, for the to-buy button (NUT-74)
+    missing = (
+        missing_ingredients(recipe, list_inventory_items(current_user.id))
+        if current_user.is_authenticated else []
+    )
+    return render_template("recipe.html", recipe=recipe, missing=missing)

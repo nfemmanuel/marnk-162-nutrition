@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}To buy{% endblock %}
+
+{% block content %}
+  <h2>To buy</h2>
+  <p>What you need for the recipes you want to cook. Mark something as bought and it goes into your kitchen.</p>
+
+  {% if items %}
+    <ul class="inventory to-buy">
+      {% for name in items %}
+        <li>
+          <span class="item-name">{{ name }}</span>
+          <form action="{{ url_for('shopping.bought') }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="name" value="{{ name }}">
+            <button type="submit">Bought</button>
+          </form>
+          <form action="{{ url_for('shopping.remove') }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="name" value="{{ name }}">
+            <button type="submit" class="secondary outline">Remove</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Your list is empty. Open a recipe and add what you're missing.</p>
+    <p><a role="button" href="{{ url_for('cook.cook') }}">Find a recipe</a></p>
+  {% endif %}
+{% endblock %}
