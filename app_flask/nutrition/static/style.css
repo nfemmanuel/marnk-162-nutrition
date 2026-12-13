@@ -318,3 +318,18 @@ article button[type="submit"],
 .inventory .edit-amount[open] form {
     margin-top: 0.5rem;
 }
+
+@media (max-width: 576px) {
+    .inventory li {
+        flex-wrap: wrap;
+    }
+
+    .inventory .edit-amount[open] {
+        flex-basis: 100%;
+        order: 1;
+    }
+
+    .amount-fields input {
+        min-width: 0;
+    }
+}

@@ -5,6 +5,7 @@ through the real routes. Ana is logged in; Ben is a second user.
 Run from the repo root:  python -m unittest discover -s app_flask/tests -t .
 """
 
+import re
 import unittest
 
 from app_flask.nutrition import create_app
@@ -117,6 +118,20 @@ class KitchenAmountTest(unittest.TestCase):
 
         self.assertIn(b"more than 0", page.data)
         self.assertEqual(list_inventory_items(self.ana), [])
+
+    def test_saving_prefilled_amount_preserves_precision(self):
+        """Saving the edit form unchanged keeps all stored digits."""
+        add_inventory_item(self.ana, "brown rice", 1.234567, "kg")
+        page = self.client.get("/inventory").get_data(as_text=True)
+        field = re.search(r'<input[^>]*id="amount-1"[^>]*value="([^"]*)"', page)
+        self.assertIsNotNone(field)
+
+        response = self.client.post(
+            "/inventory/amount",
+            data={"name": "brown rice", "quantity": field.group(1), "unit": "kg"},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.item(self.ana, "brown rice").quantity, 1.234567)
 
     def test_edit_amount(self):
         """The edit form changes the amount, and an empty box clears it."""
