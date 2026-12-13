@@ -333,3 +333,8 @@ article button[type="submit"],
         min-width: 0;
     }
 }
+
+/* NUT-74: to-buy button on the recipe page */
+.to-buy-button {
+    margin-top: 1rem;
+}

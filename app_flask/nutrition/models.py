@@ -12,6 +12,16 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from .db import db
 
 
+def format_amount(quantity, unit):
+    """Return an amount as text, like "6 pcs" or "0.5 kg", or "" when there is none."""
+    if quantity is None:
+        return ""
+    if unit == "cups" and quantity == 1:
+        unit = "cup"
+    # %g drops a useless ".0", so 6.0 shows as "6"
+    return f"{quantity:g} {unit}"
+
+
 class User(UserMixin, db.Model):
     __tablename__ = "users"
 
@@ -141,8 +151,28 @@ class InventoryItem(db.Model):
     unit = db.Column(db.String(10))
 
     def amount(self):
-        """Return the amount as text, like "6 pcs" or "0.5 kg", or "" when there is none."""
-        if self.quantity is None:
-            return ""
-        # %g drops a useless ".0", so 6.0 shows as "6"
-        return f"{self.quantity:g} {self.unit}"
+        """Return the amount as text, like "6 pcs", or "" when there is none."""
+        return format_amount(self.quantity, self.unit)
+
+
+class ShoppingItem(db.Model):
+    """An ingredient on a user's to-buy list (NUT-74).
+
+    Like saved_recipes, the pair (user, name) is the primary key, so the
+    database itself keeps one copy of each name per user. The amount is
+    optional and works like the one in My Kitchen.
+    """
+
+    __tablename__ = "shopping_items"
+
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), primary_key=True)
+    name = db.Column(db.String(120), primary_key=True)
+    quantity = db.Column(db.Float)
+    unit = db.Column(db.String(10))
+    created_at = db.Column(
+        db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
+
+    def amount(self):
+        """Return the amount as text, like "1.2 kg", or "" when there is none."""
+        return format_amount(self.quantity, self.unit)
