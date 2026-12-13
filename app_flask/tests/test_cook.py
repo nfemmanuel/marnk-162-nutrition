@@ -266,6 +266,16 @@ class CookPageTest(unittest.TestCase):
         self.assertIn("Courgette Bake", page)
         self.assertIn("We read: courgettes", page)
 
+    def test_eggplant_uses_catalogue_spelling(self):
+        """Typing eggplant or eggplants finds recipes that say 'egg plants'."""
+        add_recipe("Eggplant Adobo", ["Egg Plants"])
+
+        for typed in ("eggplant", "eggplants"):
+            with self.subTest(ingredient=typed):
+                page = self.search(typed)
+                self.assertIn("We read: egg plants", page)
+                self.assertIn("Eggplant Adobo", page)
+
     def test_unknown_name_is_reported(self):
         """A name we can't read is listed and not used, and the others still match."""
         page = self.search("eggs, xyzzy")

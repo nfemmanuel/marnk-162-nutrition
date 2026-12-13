@@ -161,6 +161,28 @@ class MatchRecipesTest(unittest.TestCase):
         self.assertEqual(results[0]["recipe"].name, "Chicken Curry")
         self.assertEqual(results[0]["missing"], ["eggplant"])
 
+    def test_eggs_leave_eggplant_missing(self):
+        """Eggs cannot supply eggplant, including the seed data's spaced spelling."""
+        add_recipe("Eggplant Adobo", ["Egg Plants", "Flour"])
+        add_recipe("Roasted Eggplant", ["Eggplant", "Flour"])
+
+        for egg in ("egg", "eggs"):
+            with self.subTest(ingredient=egg):
+                results = match_recipes([egg, "flour"])
+                missing = {result["recipe"].name: result["missing"] for result in results}
+                self.assertEqual(missing["Eggplant Adobo"], ["egg plants"])
+                self.assertEqual(missing["Roasted Eggplant"], ["eggplant"])
+                self.assertEqual(results[0]["recipe"].name, "Pancakes")
+
+    def test_eggplant_covers_spaced_spelling(self):
+        """Eggplant covers the same ingredient when a recipe spells it 'egg plants'."""
+        add_recipe("Eggplant Adobo", ["Egg Plants"])
+
+        results = match_recipes(["eggplant"])
+
+        self.assertEqual(results[0]["recipe"].name, "Eggplant Adobo")
+        self.assertEqual(results[0]["missing"], [])
+
     def test_longer_name_does_not_cover_a_shorter_one(self):
         """Having "egg yolks" doesn't count as having "Eggs"."""
         self.assertEqual(match_recipes(["egg yolks"]), [])

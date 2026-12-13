@@ -59,15 +59,22 @@ def food_ids():
     return {row.name: row.fdc_id for row in rows if row.fdc_id is not None}
 
 
+def _matching_words(name):
+    """Return singular words, treating the spaced spelling of eggplant as one word."""
+    words = [singular(word) for word in name.split()]
+    if words == ["egg", "plant"]:
+        return {"eggplant"}
+    return set(words)
+
+
 def covers(mine, needed, foods):
     """Return whether an ingredient the user has counts as one a recipe needs.
 
-    Both names are already clean, and `foods` comes from food_ids(). They match
-    when they are equal, when every word the user typed is a word of the
-    recipe's name ("egg" covers "egg yolks" but not "eggplant"; "carrot" covers "carrots"), or when both
-    names point to the same USDA food ("onion" and "red onions").
+    Both names are already clean, and `foods` comes from food_ids(). The names
+    match when every normalized word in the user's ingredient is in the recipe's
+    ingredient, or when both names point to the same USDA food.
     """
-    if {singular(w) for w in mine.split()} <= {singular(w) for w in needed.split()}:
+    if _matching_words(mine) <= _matching_words(needed):
         return True
     return mine in foods and foods[mine] == foods.get(needed)
 
