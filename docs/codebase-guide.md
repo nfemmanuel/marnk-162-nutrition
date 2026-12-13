@@ -34,7 +34,7 @@ The route that saves a recipe exists, and so does a Save button template. No pag
 | `GET /to-buy` | Yes | The user's to-buy list from A to Z, with amounts | `shopping.py` |
 | `POST /to-buy/recipe/<recipe_id>` | Yes | Adds what the recipe needs and the kitchen lacks, with the recipe's amounts where they fit, then goes back to the recipe | `shopping.py` |
 | `POST /to-buy/amount` | Yes | Changes or clears one item's amount | `shopping.py` |
-| `POST /to-buy/bought` | Yes | Moves one item into My kitchen, adding up the amount when the unit matches | `shopping.py` |
+| `POST /to-buy/bought` | Yes | Moves one item into My kitchen, adding compatible amounts in the kitchen’s unit | `shopping.py` |
 | `POST /to-buy/remove` | Yes | Takes one item off the list | `shopping.py` |
 | `GET /hello` | No | Temporary check that the app starts | `__init__.py` |
 
@@ -67,7 +67,7 @@ Routes call service modules and never write queries themselves. The home route h
 | [`app_flask/nutrition/inventory.py`](../app_flask/nutrition/inventory.py) | My kitchen routes | `inventory_blueprint`, `inventory_list`, `add`, `remove`, `change_amount` | NUT-43, NUT-59, NUT-73 |
 | [`app_flask/nutrition/inventory_service.py`](../app_flask/nutrition/inventory_service.py) | Kitchen items per user, and checking a typed amount | `add_inventory_item`, `list_inventory_items`, `list_inventory_rows`, `set_inventory_amount`, `remove_inventory_item`, `read_amount`, `UNITS` | NUT-42, NUT-73 |
 | [`app_flask/nutrition/shopping.py`](../app_flask/nutrition/shopping.py) | To-buy list routes | `shopping_blueprint`, `to_buy_list`, `add_missing`, `change_amount`, `bought`, `remove` | NUT-74 |
-| [`app_flask/nutrition/shopping_service.py`](../app_flask/nutrition/shopping_service.py) | To-buy items per user, reading a recipe's amount in kitchen units, and moving a bought item into the kitchen | `add_shopping_items`, `list_shopping_items`, `list_shopping_rows`, `set_shopping_amount`, `remove_shopping_item`, `buy_shopping_item`, `amount_from_recipe` | NUT-74 |
+| [`app_flask/nutrition/shopping_service.py`](../app_flask/nutrition/shopping_service.py) | To-buy items per user, reading a recipe's amount in kitchen units, and moving a bought item into the kitchen | `add_shopping_items`, `list_shopping_items`, `list_shopping_rows`, `set_shopping_amount`, `remove_shopping_item`, `buy_shopping_item`, `amount_from_recipe`, `recipe_amounts` | NUT-74 |
 | [`app_flask/nutrition/recipe_service.py`](../app_flask/nutrition/recipe_service.py) | Recipe lookup for detail pages | `get_recipe` | NUT-49 |
 | [`app_flask/nutrition/recipes.py`](../app_flask/nutrition/recipes.py) | Public recipe detail route | `recipes_bp`, `detail` | NUT-49, NUT-74 (missing ingredients) |
 | [`app_flask/nutrition/recipe_api.py`](../app_flask/nutrition/recipe_api.py) | Downloads and validates TheMealDB recipes, including instructions | `fetch_meals`, `validate_meal`, `download_recipes` | NUT-27, NUT-49 |
@@ -115,6 +115,8 @@ Routes call service modules and never write queries themselves. The home route h
 - Results include the missing ingredients, with the fewest missing first, then the most used, then by recipe name. An empty list returns nothing.
 
 `missing_ingredients(recipe, have)` uses the same rules for one recipe and returns the names it still needs. The recipe page and the to-buy list use it with the names in the user's kitchen (NUT-74).
+
+Repeated ingredient lines in one recipe are summed in the first line's unit. An unknown or incompatible amount leaves the total blank. Adding the recipe again skips items already on the list. Marking an item Bought combines weights (g, kg), volumes (ml, l, cups at 240 ml each) or piece counts within each group. If the amounts cannot be combined, the existing kitchen amount stays unchanged.
 
 ## Commands and data loading
 

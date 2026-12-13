@@ -8,14 +8,14 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, u
 from flask_login import current_user, login_required
 
 from .inventory_service import UNITS, list_inventory_items, read_amount
-from .matching import clean, missing_ingredients
+from .matching import missing_ingredients
 from .models import format_amount
 from .recipe_service import get_recipe
 from .shopping_service import (
     add_shopping_items,
-    amount_from_recipe,
     buy_shopping_item,
     list_shopping_rows,
+    recipe_amounts,
     remove_shopping_item,
     set_shopping_amount,
 )
@@ -42,7 +42,7 @@ def add_missing(recipe_id):
     # can only get this recipe's real ingredients
     missing = missing_ingredients(recipe, list_inventory_items(current_user.id))
     # The recipe's own amounts, where they fit My Kitchen's units
-    amounts = {clean(item.name): amount_from_recipe(item.amount) for item in recipe.ingredients}
+    amounts = recipe_amounts(recipe.ingredients)
     added = add_shopping_items(current_user.id, missing, amounts)
 
     if not missing:

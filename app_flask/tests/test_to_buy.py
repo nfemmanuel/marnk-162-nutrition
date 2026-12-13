@@ -12,7 +12,7 @@ import unittest
 from app_flask.nutrition import create_app
 from app_flask.nutrition.db import db
 from app_flask.nutrition.inventory_service import add_inventory_item, list_inventory_items
-from app_flask.nutrition.models import Recipe, RecipeIngredient, ShoppingItem
+from app_flask.nutrition.models import InventoryItem, Recipe, RecipeIngredient, ShoppingItem
 from app_flask.nutrition.shopping_service import (
     add_shopping_items,
     amount_from_recipe,
@@ -28,6 +28,7 @@ class AmountFromRecipeTest(unittest.TestCase):
         """Weights, volumes, cups and plain counts are read, even "100g" and "1 ½"."""
         examples = {
             "100g": (100, "g"),
+            "0.001 kg": (0.001, "kg"),
             "1.2 kg": (1.2, "kg"),
             "1 L": (1, "l"),
             "3 Cups": (3, "cups"),
@@ -102,6 +103,27 @@ class ToBuyTest(unittest.TestCase):
 
         self.assertEqual(response.headers["Location"], self.recipe_url)
         self.assertEqual(list_shopping_items(self.ana), ["chicken", "onion"])
+
+    def test_repeated_ingredients_are_totalled_only_once(self):
+        """Combine recipe lines, even across units, without doubling on a second click."""
+        recipe = db.session.execute(db.select(Recipe)).scalar_one()
+        recipe.ingredients.extend([
+            RecipeIngredient(name=" chicken ", amount="300 g"),
+            RecipeIngredient(name="CHICKEN", amount="0.501 kg"),
+            RecipeIngredient(name="Rice", amount="1/2 cup"),
+            RecipeIngredient(name="Onion", amount="1"),
+            RecipeIngredient(name="Milk", amount="⅓ cup"),
+            RecipeIngredient(name="Milk", amount="⅔ cup"),
+        ])
+        db.session.commit()
+
+        self.client.post(self.add_url)
+        self.client.post(self.add_url)
+
+        self.assertEqual(self.shopping_item("milk").amount(), "1 cup")
+        self.assertEqual(self.shopping_item("chicken").amount(), "2.001 kg")
+        self.assertEqual(self.shopping_item("rice").amount(), "1.5 cups")
+        self.assertEqual(self.shopping_item("onion").amount(), "")
 
     def test_added_items_get_the_recipes_amounts(self):
         """Chicken and rice get their recipe amounts; "2 tbs" onion gets none."""
@@ -205,18 +227,29 @@ class ToBuyTest(unittest.TestCase):
 
         self.assertIn('chicken · <span class="amount">1.2 kg</span>', self.client.get("/inventory").get_data(as_text=True))
 
-    def test_bought_adds_up_the_same_unit(self):
-        """6 eggs at home plus 6 bought eggs make 12; a different unit leaves the kitchen amount alone."""
-        add_inventory_item(self.ana, "eggs", 6, "pcs")
-        add_inventory_item(self.ana, "milk", 1, "l")
-        add_shopping_items(self.ana, ["eggs", "milk"], {"eggs": (6, "pcs"), "milk": (500, "ml")})
+    def test_bought_combines_compatible_amounts_in_the_kitchen_unit(self):
+        """Weights, volumes and counts can each be added within their own group."""
+        cases = [
+            ("eggs", 6, "pcs", 6, "pcs", 12),
+            ("milk", 1, "l", 500, "ml", 1.5),
+            ("stock", 250, "ml", 0.5, "l", 750),
+            ("rice", 0.1, "kg", 200, "g", 0.3),
+            ("flour", 250, "g", 1.5, "kg", 1750),
+            ("juice", 1, "cups", 120, "ml", 1.5),
+            ("cream", 0.5, "l", 2, "cups", 0.98),
+            ("beans", 1, "kg", 2, "cups", 1),
+            ("apples", 3, "pcs", 500, "g", 3),
+        ]
+        for name, quantity, unit, bought, bought_unit, expected in cases:
+            with self.subTest(name=name):
+                add_inventory_item(self.ana, name, quantity, unit)
+                add_shopping_items(self.ana, [name], {name: (bought, bought_unit)})
 
-        self.client.post("/to-buy/bought", data={"name": "eggs"})
-        self.client.post("/to-buy/bought", data={"name": "milk"})
+                self.client.post("/to-buy/bought", data={"name": name})
 
-        page = self.client.get("/inventory").get_data(as_text=True)
-        self.assertIn('eggs · <span class="amount">12 pcs</span>', page)
-        self.assertIn('milk · <span class="amount">1 l</span>', page)
+                self.assertIsNone(self.shopping_item(name))
+                item = db.session.get(InventoryItem, (self.ana, name))
+                self.assertEqual((item.quantity, item.unit), (expected, unit))
 
     def test_bought_keeps_an_existing_kitchen_item(self):
         """Buying something already in the kitchen keeps its amount and only clears the list."""

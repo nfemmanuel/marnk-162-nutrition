@@ -5,8 +5,11 @@ so one user's list is never read or changed for another. Amounts use the same
 units as My Kitchen, so a bought item can take its amount there.
 """
 
+from decimal import Decimal
+
 from .db import db
 from .inventory_service import MAX_QUANTITY
+from .matching import clean
 from .models import InventoryItem, ShoppingItem, User
 
 # Recipe units that mean the same as one of My Kitchen's units
@@ -69,7 +72,44 @@ def amount_from_recipe(text):
         unit = RECIPE_UNITS[rest[0]]
     else:
         return None, None
-    return round(quantity, 2), unit
+    # Keep small quantities intact until after conversion (0.001 kg is 1 g).
+    return quantity, unit
+
+
+# Use the same 240 ml cup as macros.py. Never assume a weight for a volume.
+UNIT_SCALES = {
+    "g": ("mass", 1), "kg": ("mass", 1000),
+    "ml": ("volume", 1), "l": ("volume", 1000), "cups": ("volume", 240),
+    "pcs": ("count", 1),
+}
+
+
+def _add_amounts(first, second):
+    """Return the total in the first unit, or no amount if a total is unknown."""
+    quantity, unit = first
+    extra, extra_unit = second
+    if quantity is None or extra is None:
+        return None, None
+    kind, scale = UNIT_SCALES[unit]
+    extra_kind, extra_scale = UNIT_SCALES[extra_unit]
+    if kind != extra_kind:
+        return None, None
+    total = Decimal(str(quantity)) + Decimal(str(extra)) * extra_scale / scale
+    return float(total), unit
+
+
+def recipe_amounts(ingredients):
+    """Sum repeated lines by name. Leave uncertain totals blank instead of showing a partial amount."""
+    amounts = {}
+    for item in ingredients:
+        name = clean(item.name)
+        amount = amount_from_recipe(item.amount)
+        if name in amounts:
+            total, unit = _add_amounts(amounts[name], amount)
+            # Drop floating-point noise from recipe fractions such as ⅓ + ⅔.
+            amount = (float(f"{total:.15g}"), unit) if total is not None else (None, None)
+        amounts[name] = amount
+    return amounts
 
 
 def add_shopping_items(user_id, names, amounts=None):
@@ -142,9 +182,8 @@ def buy_shopping_item(user_id, name):
     """Move a name from the user's list into their kitchen. Return whether it was listed.
 
     Both changes are saved in one transaction. A new kitchen item gets the
-    bought amount. If the kitchen already has the item in the same unit, the
-    amounts are added up ("6 pcs" + "6 pcs" = "12 pcs"); otherwise the kitchen
-    amount is left as it is, since the two can't be added.
+    bought amount. Add compatible quantities in the kitchen's unit, keeping
+    the existing amount when either quantity is unknown or units conflict.
     """
     name = name.strip().lower()
     item = db.session.get(ShoppingItem, (user_id, name))
@@ -153,8 +192,10 @@ def buy_shopping_item(user_id, name):
     kitchen = db.session.get(InventoryItem, (user_id, name))
     if kitchen is None:
         db.session.add(InventoryItem(user_id=user_id, name=name, quantity=item.quantity, unit=item.unit))
-    elif item.quantity is not None and kitchen.quantity is not None and kitchen.unit == item.unit:
-        kitchen.quantity += item.quantity
+    else:
+        total, _ = _add_amounts((kitchen.quantity, kitchen.unit), (item.quantity, item.unit))
+        if total is not None:
+            kitchen.quantity = total
     db.session.delete(item)
     db.session.commit()
     return True
