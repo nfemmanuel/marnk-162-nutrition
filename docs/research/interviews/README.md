@@ -2,7 +2,7 @@
 
 All of our round 1 interviews in one format, so they can be read side by side. Each one is checked against the five guesses in the [interview guide](https://marnk-162.atlassian.net/wiki/spaces/SD/pages/9699331). The raw notes and transcripts are in [`raw/`](raw/), with names removed. What we decide from all this goes in the synthesis (NUT-15).
 
-As of 21 Oct 2026 there are 7 interviews from 4 of us. Still to come: Ransith's two (NUT-19) and Karolina's second (NUT-16).
+As of 21 Oct 2026 there are 7 interviews from 4 of us. Still to come: Karolina's second (NUT-16).
 
 This page is mirrored on Confluence: [User interview summaries (round 1)](https://marnk-162.atlassian.net/wiki/spaces/SD/pages/37224450).
 
