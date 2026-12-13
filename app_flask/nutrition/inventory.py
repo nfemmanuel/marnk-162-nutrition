@@ -1,4 +1,4 @@
-"""HTTP routes for My Kitchen (NUT-43, NUT-59, NUT-73).
+"""HTTP routes for My Kitchen (NUT-43, NUT-59, NUT-64, NUT-73).
 
 The inventory service uses the logged-in user's ID for every lookup and
 change. Ingredient suggestions come from a catalogue shared by all users.
@@ -16,6 +16,7 @@ from .inventory_service import (
     remove_inventory_item,
     set_inventory_amount,
 )
+from .reading import read
 
 
 inventory_blueprint = Blueprint("inventory", __name__)
@@ -48,6 +49,13 @@ def add():
         error = "Add an amount to one ingredient at a time."
     if error:
         flash(error)
+        return redirect(url_for("inventory.inventory_list"))
+
+    # NUT-64: keep the names we can read (as our names) and report the rest
+    names, unknown = read([name.strip() for name in names])
+    if unknown:
+        flash("We couldn't read: " + ", ".join(unknown) + ". Try another name for it.")
+    if unknown and not names:
         return redirect(url_for("inventory.inventory_list"))
 
     if quantity is not None:
