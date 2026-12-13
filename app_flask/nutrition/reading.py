@@ -71,3 +71,24 @@ def read(names):
         else:
             unknown.append(name)
     return read_names, unknown
+
+
+def read_keeping_catalogue(names):
+    """Like read(), but a name that is exactly a catalogue name is kept as it is.
+
+    "diced tomatoes" is its own catalogue ingredient, so it must not be read
+    as "tomatoes". Matching ignores case and outer spaces. The order is kept.
+    """
+    catalogue = {name.lower() for name in db.session.scalars(db.select(Ingredient.name))}
+    others = [name for name in names if name.strip().lower() not in catalogue]
+    read_names, unknown = read(others)
+    read_names = iter(read_names)
+    unknown_set = set(unknown)
+    kept = []
+    for name in names:
+        if name.strip().lower() in catalogue:
+            kept.append(name.strip().lower())
+        elif name not in unknown_set:
+            kept.append(next(read_names))
+    return kept, unknown
+

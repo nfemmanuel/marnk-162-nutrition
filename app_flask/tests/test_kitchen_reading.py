@@ -146,11 +146,13 @@ class KitchenReadingTest(unittest.TestCase):
         """A stored catalogue name is matched as it is, not by its read form."""
         self.add_catalogue()
         add_recipe("Tomato Soup", ["diced tomatoes"])
+        add_recipe("Tomato Salad", ["tomatoes"])
         add_inventory_item(self.ana, "diced tomatoes")
 
         page = self.client.get("/cook/inventory").get_data(as_text=True)
 
         self.assertIn("Tomato Soup", page)
+        self.assertNotIn("Tomato Salad", page)
 
 
 if __name__ == "__main__":

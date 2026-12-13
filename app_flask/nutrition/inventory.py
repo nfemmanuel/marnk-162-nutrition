@@ -16,7 +16,7 @@ from .inventory_service import (
     remove_inventory_item,
     set_inventory_amount,
 )
-from .reading import read
+from .reading import read_keeping_catalogue
 
 
 inventory_blueprint = Blueprint("inventory", __name__)
@@ -51,8 +51,10 @@ def add():
         flash(error)
         return redirect(url_for("inventory.inventory_list"))
 
-    # NUT-64: keep the names we can read (as our names) and report the rest
-    names, unknown = read([name.strip() for name in names])
+    # NUT-64: keep the names we can read (as our names, exact catalogue names as they are)
+    # and report the rest once each
+    names, unknown = read_keeping_catalogue([name.strip() for name in names])
+    unknown = list(dict.fromkeys(unknown))
     if unknown:
         flash("We couldn't read: " + ", ".join(unknown) + ". Try another name for it.")
     if unknown and not names:
