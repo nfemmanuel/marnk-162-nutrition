@@ -79,6 +79,41 @@ def covers(mine, needed, foods):
     return mine in foods and foods[mine] == foods.get(needed)
 
 
+def _skipped_names():
+    """Return the names never counted as missing or used: staples and spices.
+
+    Spices are ingredients with no USDA food (agreed at the Nov 17 standup).
+    """
+    spices = set(db.session.execute(
+        db.select(Ingredient.name).where(Ingredient.fdc_id.is_(None))
+    ).scalars())
+    return STAPLES | spices
+
+
+def _compare(recipe, have, foods, skip):
+    """Return (used, missing) for one recipe: a count and a sorted list of names."""
+    needed = {clean(item.name) for item in recipe.ingredients}
+    missing = []
+    used = 0
+    for name in sorted(needed):
+        if name in skip:
+            continue
+        if any(covers(mine, name, foods) for mine in have):
+            used += 1
+        else:
+            missing.append(name)
+    return used, missing
+
+
+def missing_ingredients(recipe, have):
+    """Return the names a recipe still needs from `have`, a list of names (NUT-74).
+
+    Staples and spices are never missing, the same as in match_recipes().
+    """
+    have = {clean(name) for name in have if name.strip()}
+    return _compare(recipe, have, food_ids(), _skipped_names())[1]
+
+
 def match_recipes(have):
     """Return the closest recipes for `have`, a list of ingredient names.
 
@@ -92,24 +127,10 @@ def match_recipes(have):
         return []
 
     foods = food_ids()
-    # Spices are ingredients with no USDA food. Like staples, they are never
-    # missing and never used (agreed at the Nov 17 standup)
-    spices = set(db.session.execute(
-        db.select(Ingredient.name).where(Ingredient.fdc_id.is_(None))
-    ).scalars())
-    skip = STAPLES | spices
+    skip = _skipped_names()
     matches = []
     for recipe in db.session.execute(db.select(Recipe)).scalars():
-        needed = {clean(item.name) for item in recipe.ingredients}
-        missing = []
-        used = 0
-        for name in sorted(needed):
-            if name in skip:
-                continue
-            if any(covers(mine, name, foods) for mine in have):
-                used += 1
-            else:
-                missing.append(name)
+        used, missing = _compare(recipe, have, foods, skip)
         # Staples don't count as used, or typing only "salt" would match a recipe
         # of salt plus two other things
         if used:

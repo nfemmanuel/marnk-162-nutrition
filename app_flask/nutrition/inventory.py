@@ -16,6 +16,7 @@ from .inventory_service import (
     remove_inventory_item,
     set_inventory_amount,
 )
+from .models import format_amount
 from .reading import read_keeping_catalogue
 
 
@@ -65,7 +66,7 @@ def add():
         name = names[0].strip().lower()
         if not add_inventory_item(current_user.id, name, quantity, unit):
             set_inventory_amount(current_user.id, name, quantity, unit)
-        flash(f"{name}: {quantity:g} {unit}.")
+        flash(f"{name}: {format_amount(quantity, unit)}.")
         return redirect(url_for("inventory.inventory_list"))
 
     added = 0
@@ -108,5 +109,5 @@ def change_amount():
     elif quantity is None:
         flash(f"Cleared the amount of {name}.")
     else:
-        flash(f"{name}: {quantity:g} {unit}.")
+        flash(f"{name}: {format_amount(quantity, unit)}.")
     return redirect(url_for("inventory.inventory_list"))
