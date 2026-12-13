@@ -1,6 +1,23 @@
-# marnk-162-nutrition
+# nut.
 
-CS162 Group 4's nutrition app (working name). It helps people work out what they can cook from what they already have, plus one or two extra ingredients. It's a Flask app with Jinja pages and a SQLite database.
+nut. finds recipes you can cook from what's already in your kitchen. Type or pick the ingredients you have. nut. reads typos and other names for the same food, then shows the closest recipes, with what each one is missing and the full steps. My Kitchen keeps what you have, and you can save recipes to come back to.
+
+**Live demo:** https://muya123.pythonanywhere.com/
+
+Built by team MARNK (Mark Kamuya, Alex Korablev, Ransith Weerasinghe, NF, Karolina Kędzia) for CS162 at Minerva University, Fall 2026. It's a Flask app with Jinja pages and a SQLite database.
+
+## Get the code
+
+```bash
+git clone https://github.com/nfemmanuel/nut.git
+cd nut
+```
+
+Already cloned under the old name (`marnk-162-nutrition`)? Point it at the renamed repo:
+
+```bash
+git remote set-url origin https://github.com/nfemmanuel/nut.git
+```
 
 ## Run it locally
 
@@ -70,7 +87,7 @@ outside the repository. Production startup requires a non-development key and
 the session cookie uses HTTPS. The local Docker and Python commands above use
 the development settings.
 
-To redeploy the latest `main`, open a PythonAnywhere Bash console and run:
+To redeploy the latest `main`, open a PythonAnywhere Bash console and run. The folder on PythonAnywhere keeps its original name, `marnk-162-nutrition`. After the repo rename, run `git remote set-url origin https://github.com/nfemmanuel/nut.git` there once (the old URL redirects, so a pull works either way):
 
 ```bash
 cd /home/muya123/marnk-162-nutrition
