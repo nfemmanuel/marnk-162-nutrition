@@ -9,6 +9,7 @@ from sqlalchemy.exc import IntegrityError
 
 from .db import db
 from .models import InventoryItem, User
+from .reading import read_keeping_catalogue
 
 UNITS = ("pcs", "g", "kg", "ml", "l", "cups")
 MAX_QUANTITY = 100000
@@ -68,6 +69,15 @@ def list_inventory_items(user_id):
         .order_by(InventoryItem.name)
     )
     return db.session.execute(query).scalars().all()
+
+
+def kitchen_names(user_id):
+    """Return the user's kitchen as names we can match, read the same way everywhere (NUT-64).
+
+    Search, the recipe page and the to-buy list all use this, so a name stored
+    before reading existed ("chiken") counts as chicken in all three.
+    """
+    return read_keeping_catalogue(list_inventory_items(user_id))[0]
 
 
 def list_inventory_rows(user_id):

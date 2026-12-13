@@ -9,7 +9,7 @@ from flask_login import current_user, login_required
 from .inventory_service import list_inventory_items
 from .ingredient_service import list_ingredient_names
 from .matching import match_recipes
-from .reading import read
+from .reading import read, read_keeping_catalogue
 from .saved_service import saved_recipe_ids
 
 cook_bp = Blueprint("cook", __name__)
@@ -94,10 +94,14 @@ def cook():
 @login_required
 def cook_from_inventory():
     """Find matches using the ingredients saved by the logged-in user."""
-    have = list_inventory_items(current_user.id)
+    stored = list_inventory_items(current_user.id)
+    # NUT-64: match with the names we can read and report items we can't
+    have, unknown = read_keeping_catalogue(stored)
     return render_cook_page(
         list_ingredient_names(),
-        text=", ".join(have),
-        results=match_recipes(have) if have else None,
+        text=", ".join(stored),
+        results=match_recipes(have) if stored else None,
         from_inventory=True,
+        have=have,
+        unknown=unknown,
     )

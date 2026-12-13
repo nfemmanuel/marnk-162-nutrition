@@ -18,6 +18,7 @@ from app_flask.nutrition.inventory_service import (
 )
 from app_flask.nutrition.models import InventoryItem
 from app_flask.nutrition.user_service import create_user
+from app_flask.tests.test_cook import add_recipe
 
 
 class ReadAmountTest(unittest.TestCase):
@@ -53,6 +54,8 @@ class KitchenAmountTest(unittest.TestCase):
         self.context = self.app.app_context()
         self.context.push()
         db.create_all()
+        # read() only knows words from recipes (NUT-64)
+        add_recipe("Pantry", ["Rice", "Eggs", "Onion", "Butter"])
         self.ana = create_user("ana@example.com", "secret123").id
         self.ben = create_user("ben@example.com", "secret123").id
         self.client = self.app.test_client()

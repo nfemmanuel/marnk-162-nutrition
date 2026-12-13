@@ -3,7 +3,7 @@
 from flask import Blueprint, abort, render_template
 from flask_login import current_user
 
-from .inventory_service import list_inventory_items
+from .inventory_service import kitchen_names
 from .matching import missing_ingredients
 from .recipe_service import get_recipe
 from .saved_service import saved_recipe_ids
@@ -21,6 +21,6 @@ def detail(recipe_id):
     missing = []
     saved_ids = set()
     if current_user.is_authenticated:
-        missing = missing_ingredients(recipe, list_inventory_items(current_user.id))
+        missing = missing_ingredients(recipe, kitchen_names(current_user.id))
         saved_ids = saved_recipe_ids(current_user.id)
     return render_template("recipe.html", recipe=recipe, missing=missing, saved_ids=saved_ids)
