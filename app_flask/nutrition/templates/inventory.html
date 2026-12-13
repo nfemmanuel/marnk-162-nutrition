@@ -4,7 +4,8 @@
 
 {% block content %}
   <h2>My kitchen</h2>
-  <p><a href="{{ url_for('cook.cook_from_inventory') }}">Find recipes</a></p>
+  <p>What's in your kitchen? Keep it here and find recipes in one click.</p>
+  <p><a role="button" href="{{ url_for('cook.cook_from_inventory') }}">Find recipes</a></p>
 
   <form action="{{ url_for('inventory.add') }}" method="post">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -36,6 +37,6 @@
       {% endfor %}
     </ul>
   {% else %}
-    <p>Your kitchen is empty. Add the ingredients you have at home above.</p>
+    <p>Nothing to cook with? Let's fix that. Add the ingredients you have at home above.</p>
   {% endif %}
 {% endblock %}
