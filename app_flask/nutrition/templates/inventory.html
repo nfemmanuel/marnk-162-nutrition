@@ -2,6 +2,20 @@
 
 {% block title %}My kitchen{% endblock %}
 
+{# A number box and a unit list, used by the add form and each edit form (NUT-73) #}
+{% macro amount_fields(id, item=None) %}
+  <div class="amount-fields">
+    <input type="text" inputmode="decimal" id="{{ id }}" name="quantity"
+           value="{{ '%g'|format(item.quantity) if item and item.quantity is not none else '' }}"
+           placeholder="e.g. 6">
+    <select name="unit" aria-label="Unit">
+      {% for unit in units %}
+        <option value="{{ unit }}" {% if item and item.unit == unit %}selected{% endif %}>{{ unit }}</option>
+      {% endfor %}
+    </select>
+  </div>
+{% endmacro %}
+
 {% block content %}
   <h2>My kitchen</h2>
   <p>What's in your kitchen? Keep it here and find recipes in one click.</p>
@@ -20,17 +34,31 @@
         {% endfor %}
       </datalist>
     {% endif %}
+    <label for="add-quantity">Amount (optional, for one ingredient at a time)</label>
+    {{ amount_fields("add-quantity") }}
     <button type="submit">Add</button>
   </form>
 
   {% if items %}
     <ul class="inventory">
-      {% for name in items %}
+      {% for item in items %}
         <li>
-          {{ name }}
+          <span class="item-name">
+            {{ item.name }}{% if item.quantity is not none %} · <span class="amount">{{ item.amount() }}</span>{% endif %}
+          </span>
+          <details class="edit-amount">
+            <summary>Amount</summary>
+            <form action="{{ url_for('inventory.change_amount') }}" method="post">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="name" value="{{ item.name }}">
+              <label for="amount-{{ loop.index }}">Amount of {{ item.name }} (leave empty to clear)</label>
+              {{ amount_fields("amount-" ~ loop.index, item) }}
+              <button type="submit">Save amount</button>
+            </form>
+          </details>
           <form action="{{ url_for('inventory.remove') }}" method="post">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <input type="hidden" name="name" value="{{ name }}">
+            <input type="hidden" name="name" value="{{ item.name }}">
             <button type="submit">Remove</button>
           </form>
         </li>
