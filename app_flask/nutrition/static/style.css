@@ -1,36 +1,178 @@
 @import url("https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css");
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Manrope:wght@700;800&display=swap");
 
-/* Basic styles shared by all pages */
-body { 
-    font-family: sans-serif; 
-    max-width: 800px; margin: 0 auto; 
-    padding: 1rem; }
+/* nut. brand palette and fonts (NUT-67). Pico reads its --pico-* variables,
+   so setting them here restyles every Pico element at once. base.html pins
+   data-theme="light" so Pico's automatic dark mode can't override them. */
+:root {
+    --nut-forest: #244536;
+    --nut-forest-dark: #1a3328;
+    --nut-pistachio: #d9eb96;
+    --nut-pistachio-dark: #c8de75;
+    --nut-oat: #f7f4e8;
+    --nut-papaya: #efa16c;
+    --nut-olive: #202820;
+    --nut-card: #ffffff;
+    --nut-line: #e4dfcc;
+    --nut-muted: #4d574d;
+    --nut-radius: 1rem;
+}
 
-header { 
-    border-bottom: 1px solid #ccc; }
+[data-theme="light"],
+:root:not([data-theme="dark"]) {
+    --pico-font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --pico-background-color: var(--nut-oat);
+    --pico-color: var(--nut-olive);
+    --pico-muted-color: var(--nut-muted);
+    --pico-h1-color: var(--nut-forest);
+    --pico-h2-color: var(--nut-forest);
+    --pico-h3-color: var(--nut-forest);
+    --pico-primary: var(--nut-forest);
+    --pico-primary-hover: var(--nut-forest-dark);
+    --pico-primary-underline: rgba(36, 69, 54, 0.4);
+    --pico-primary-background: var(--nut-forest);
+    --pico-primary-hover-background: var(--nut-forest-dark);
+    --pico-primary-border: var(--nut-forest);
+    --pico-primary-hover-border: var(--nut-forest-dark);
+    --pico-primary-inverse: var(--nut-oat);
+    --pico-primary-focus: rgba(217, 235, 150, 0.6);
+    --pico-secondary-background: var(--nut-pistachio);
+    --pico-secondary-border: var(--nut-pistachio);
+    --pico-secondary-hover-background: var(--nut-pistachio-dark);
+    --pico-secondary-hover-border: var(--nut-pistachio-dark);
+    --pico-secondary-inverse: var(--nut-forest);
+    --pico-card-background-color: var(--nut-card);
+    --pico-card-sectioning-background-color: var(--nut-card);
+    --pico-form-element-background-color: var(--nut-card);
+    --pico-form-element-border-color: var(--nut-line);
+    --pico-form-element-focus-color: var(--nut-forest);
+    --pico-border-radius: var(--nut-radius);
+    --pico-mark-background-color: var(--nut-pistachio);
+}
 
-footer { 
-    border-top: 1px solid #ccc; 
-    margin-top: 2rem; color: #666; }
+body {
+    margin: 0 auto;
+    max-width: 800px;
+    padding: 1rem;
+}
 
-.auth-form .flash {
-    border-inline-start: 0.25rem solid currentColor;
+h1, h2, h3, h4 {
+    font-family: "Manrope", "DM Sans", system-ui, sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+/* Header: wordmark on the left, links wrap underneath on a phone */
+header {
+    align-items: center;
+    border-bottom: 1px solid var(--nut-line);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+    padding-bottom: 0.75rem;
+}
+
+header h1 {
+    margin: 0;
+}
+
+header nav {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+}
+
+header nav a {
+    font-weight: 500;
+    text-decoration: none;
+}
+
+header nav span {
+    color: var(--nut-muted);
+    font-size: 0.875rem;
+}
+
+header nav form,
+header nav button[type="submit"] {
+    margin: 0;
+    width: auto;
+}
+
+/* Log out sits in the nav, so it looks like a small outlined pill, not a main button */
+header nav button[type="submit"] {
+    background: transparent;
+    border: 1px solid var(--nut-forest);
+    color: var(--nut-forest);
+    font-size: 0.875rem;
+    padding: 0.2rem 0.875rem;
+}
+
+header nav button[type="submit"]:hover {
+    background: var(--nut-pistachio);
+    color: var(--nut-forest);
+}
+
+.wordmark {
+    color: var(--nut-forest);
+    font-family: "Manrope", system-ui, sans-serif;
+    font-size: 2.25rem;
+    font-weight: 800;
+    letter-spacing: -0.06em;
+    line-height: 1;
+    text-decoration: none;
+}
+
+/* The pistachio dot is too light to read as text, so it stays decorative */
+.wordmark-dot {
+    color: var(--nut-pistachio-dark);
+}
+
+footer {
+    border-top: 1px solid var(--nut-line);
+    color: var(--nut-muted);
+    font-size: 0.875rem;
+    margin-top: 2.5rem;
+    padding-top: 1rem;
+}
+
+button,
+[role="button"],
+input[type="submit"] {
+    border-radius: 999px;
+    font-weight: 700;
+}
+
+article {
+    border: 1px solid var(--nut-line);
+    border-radius: var(--nut-radius);
+    box-shadow: none;
+}
+
+.auth-form .flash,
+.flash {
+    background: var(--nut-pistachio);
+    border-radius: 0.5rem;
+    color: var(--nut-forest);
     font-weight: 600;
-    padding-inline-start: 0.75rem;
+    padding: 0.5rem 0.75rem;
 }
 
 .home {
-    padding: 3rem 0;
+    padding: 2.5rem 0;
     text-align: center;
 }
 
 .home h2 {
-    font-size: clamp(1.75rem, 8vw, 3rem);
-    margin-bottom: 0.5rem;
+    font-size: clamp(2rem, 8vw, 3.25rem);
+    line-height: 1.1;
+    margin-bottom: 0.75rem;
 }
 
 .home-description {
-    margin: 0 auto 1.5rem;
+    margin: 0 auto 1.75rem;
     max-width: 32rem;
 }
 
@@ -42,21 +184,62 @@ footer {
 }
 
 .home-link {
-    background: #245c45;
-    border-radius: 0;
-    color: white;
+    background: var(--nut-forest);
+    border-radius: 999px;
+    color: var(--nut-oat);
     display: inline-block;
+    font-weight: 700;
     min-width: 7rem;
-    padding: 0.75rem 1rem;
+    padding: 0.75rem 1.5rem;
     text-decoration: none;
 }
 
-.home-link-secondary {
-    background: #e8f0eb;
-    color: #245c45;
+.home-link:hover {
+    background: var(--nut-forest-dark);
+    color: var(--nut-oat);
 }
 
-/* My kitchen: each ingredient on one line with a small Remove button */
+.home-link-secondary,
+.home-link-secondary:hover {
+    background: var(--nut-pistachio);
+    color: var(--nut-forest);
+}
+
+.results-heading {
+    margin-top: 2rem;
+}
+
+/* "Still needed" gets a papaya marker; the text itself stays dark for contrast */
+.still-needed {
+    border-inline-start: 0.25rem solid var(--nut-papaya);
+    padding-inline-start: 0.5rem;
+}
+
+.saved {
+    background: var(--nut-pistachio);
+    border-radius: 999px;
+    color: var(--nut-forest);
+    display: inline-block;
+    font-weight: 700;
+    padding: 0.25rem 0.875rem;
+}
+
+/* Saved recipes and My kitchen: each item is a rounded white card */
+.recipes,
+.inventory {
+    padding: 0;
+}
+
+.recipes > li,
+.inventory li {
+    background: var(--nut-card);
+    border: 1px solid var(--nut-line);
+    border-radius: var(--nut-radius);
+    list-style: none;
+    margin-bottom: 0.5rem;
+    padding: 0.75rem 1rem;
+}
+
 .inventory li {
     align-items: center;
     display: flex;
@@ -81,4 +264,22 @@ footer {
 
 .ingredient-options label {
     display: block;
+}
+
+/* Save and Remove inside a recipe card stay small, not full-width like Pico's default */
+article form,
+.recipes form {
+    margin: 0;
+}
+
+article button[type="submit"],
+.recipes button[type="submit"] {
+    padding: 0.35rem 1.25rem;
+    width: auto;
+}
+
+.recipes > li > p a {
+    font-family: "Manrope", system-ui, sans-serif;
+    font-size: 1.15rem;
+    font-weight: 800;
 }
