@@ -1,12 +1,13 @@
 <!doctype html>
+<html lang="en" data-theme="light">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}{% endblock %} - Nutrition App</title>
+<title>{% block title %}{% endblock %} · nut.</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 
 <header>
-  <h1>Nutrition App</h1>
+  <h1><a class="wordmark" href="{{ url_for('home.index') }}" aria-label="nut. home">nut<span class="wordmark-dot" aria-hidden="true">.</span></a></h1>
   <nav>
-    <a href="{{ url_for('cook.cook') }}">What can I cook</a>
+    <a href="{{ url_for('cook.cook') }}">What can I cook?</a>
     {% if current_user.is_authenticated %}
       <a href="{{ url_for('saved.saved_list') }}">Saved recipes</a>
       <a href="{{ url_for('inventory.inventory_list') }}">My kitchen</a>
@@ -32,5 +33,6 @@
 </section>
 
 <footer>
-  <p>&copy; Nutrition App</p>
+  <p>nut. · Good food is already in your kitchen.</p>
 </footer>
+</html>

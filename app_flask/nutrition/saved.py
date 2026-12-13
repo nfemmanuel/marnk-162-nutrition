@@ -28,7 +28,7 @@ def save(recipe_id):
     """Save a recipe for the logged-in user and return to the page they were on."""
     if not save_recipe(current_user.id, recipe_id):
         abort(404)
-    flash("Saved to your recipes.")
+    flash("A keeper! Saved to your recipes.")
 
     # Go back to the page with the Save button, but never to another website
     previous_page = request.referrer

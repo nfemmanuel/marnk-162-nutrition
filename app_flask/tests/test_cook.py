@@ -168,6 +168,19 @@ class CookPageTest(unittest.TestCase):
         page = self.search("dragon fruit")
         self.assertIn("No recipes yet", page)
 
+    # NUT-67: result headings in the nut. brand voice
+    def test_results_heading(self):
+        """Matches are introduced with the brand heading."""
+        page = self.search("eggs, butter")
+        self.assertIn("Look what you can make.", page)
+        self.assertNotIn("a few ingredients short", page)
+
+    def test_no_results_heading(self):
+        """No matches get the friendly brand heading instead."""
+        page = self.search("dragon fruit")
+        self.assertIn("We're a few ingredients short.", page)
+        self.assertNotIn("Look what you can make.", page)
+
     def test_logged_out_can_search_without_save_button(self):
         """A visitor who is not logged in gets results but no Save button."""
         page = self.search("eggs")
@@ -226,7 +239,7 @@ class CookPageTest(unittest.TestCase):
         response = self.client.get("/cook/inventory")
 
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b"Your kitchen is empty", response.data)
+        self.assertIn(b"Nothing to cook with?", response.data)
         self.assertIn(
             b'Add an ingredient in <a href="/inventory">My Kitchen</a>', response.data
         )
@@ -242,7 +255,7 @@ class CookPageTest(unittest.TestCase):
         page = self.client.get("/cook/inventory")
 
         self.assertIn(b"No recipes yet", page.data)
-        self.assertNotIn(b"Your kitchen is empty", page.data)
+        self.assertNotIn(b"Nothing to cook with?", page.data)
 
     # NUT-60: read what the user typed as one of our ingredient names
 

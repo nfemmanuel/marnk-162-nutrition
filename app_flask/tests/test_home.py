@@ -10,8 +10,8 @@ class HomePageTest(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         page = response.get_data(as_text=True)
-        self.assertIn("Nutrition App", page)
-        self.assertIn("Simple tools to help you make mindful nutrition choices.", page)
+        self.assertIn("nut<span", page)
+        self.assertIn("Good food is already in your kitchen.", page)
         self.assertIn('href="/login"', page)
         self.assertIn('href="/register"', page)
 

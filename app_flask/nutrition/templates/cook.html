@@ -4,16 +4,16 @@
 
 {% block content %}
 <main>
-  <h2>What can I cook?</h2>
+  <h2>Let's cook something.</h2>
   {% if from_inventory %}
     {% if results is none %}
-      <p>Your kitchen is empty. Add an ingredient in <a href="{{ url_for('inventory.inventory_list') }}">My Kitchen</a> to find recipes.</p>
+      <p>Nothing to cook with? Let's fix that. Add an ingredient in <a href="{{ url_for('inventory.inventory_list') }}">My Kitchen</a> to find recipes.</p>
     {% else %}
       <p>Using ingredients from My Kitchen. Edits below apply only to this search.</p>
     {% endif %}
   {% endif %}
   <form action="{{ url_for('cook.cook') }}" method="get">
-    <label for="ingredients">Ingredients you have (separate with commas, semicolons or new lines)</label>
+    <label for="ingredients">What's in your kitchen? Separate ingredients with commas, semicolons or new lines.</label>
     <textarea id="ingredients" name="ingredients" rows="4" placeholder="chicken, onion, rice">{{ text }}</textarea>
     {% if ingredient_options %}
       <details{% if picked %} open{% endif %}>
@@ -34,6 +34,7 @@
   {% if empty_message %}
     <p>{{ empty_message }}</p>
   {% elif results is not none %}
+    <h3 class="results-heading">{% if results %}Look what you can make.{% else %}We're a few ingredients short.{% endif %}</h3>
     {% if have %}<p>We read: {{ have | join(", ") }}</p>{% endif %}
     {% if unknown %}<p>We couldn't read: {{ unknown | join(", ") }}. Try another name for it.</p>{% endif %}
     {% if results %}
@@ -42,7 +43,7 @@
         <article>
           <h3><a href="{{ url_for('recipes.detail', recipe_id=recipe.id) }}">{{ recipe.name }}</a></h3>
           {% if result.missing %}
-            <p>Still needed: {{ result.missing | join(", ") }}</p>
+            <p class="still-needed">Still needed: {{ result.missing | join(", ") }}</p>
           {% else %}
             <p>You have everything.</p>
           {% endif %}
@@ -50,7 +51,7 @@
         </article>
       {% endfor %}
     {% else %}
-      <p>No recipes yet for those ingredients.</p>
+      <p>No recipes yet for those ingredients. Try adding a few more.</p>
     {% endif %}
   {% endif %}
 </main>
