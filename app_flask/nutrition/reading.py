@@ -81,7 +81,7 @@ def read_keeping_catalogue(names):
     """
     catalogue = {name.lower() for name in db.session.scalars(db.select(Ingredient.name))}
     others = [name for name in names if name.strip().lower() not in catalogue]
-    read_names, unknown = read(others)
+    read_names, unknown = read(others) if others else ([], [])
     read_names = iter(read_names)
     unknown_set = set(unknown)
     kept = []
