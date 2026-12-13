@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 
+{% from "_amount_fields.html" import amount_fields with context %}
+
 {% block title %}To buy{% endblock %}
 
 {% block content %}
@@ -8,9 +10,22 @@
 
   {% if items %}
     <ul class="inventory to-buy">
-      {% for name in items %}
+      {% for item in items %}
+        {% set name = item.name %}
         <li>
-          <span class="item-name">{{ name }}</span>
+          <span class="item-name">
+            {{ name }}{% if item.quantity is not none %} · <span class="amount">{{ item.amount() }}</span>{% endif %}
+          </span>
+          <details class="edit-amount">
+            <summary>Amount</summary>
+            <form action="{{ url_for('shopping.change_amount') }}" method="post">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="name" value="{{ name }}">
+              <label for="amount-{{ loop.index }}">Amount of {{ name }} (leave empty to clear)</label>
+              {{ amount_fields("amount-" ~ loop.index, item) }}
+              <button type="submit">Save amount</button>
+            </form>
+          </details>
           <form action="{{ url_for('shopping.bought') }}" method="post">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="name" value="{{ name }}">

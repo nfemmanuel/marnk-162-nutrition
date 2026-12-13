@@ -1,0 +1,14 @@
+{# A number box and a unit list, for My Kitchen and the to-buy list (NUT-73, NUT-74).
+   Import it `with context`: it needs `units` from the page. #}
+{% macro amount_fields(id, item=None) %}
+  <div class="amount-fields">
+    <input type="text" inputmode="decimal" id="{{ id }}" name="quantity"
+           value="{{ '%g'|format(item.quantity) if item and item.quantity is not none else '' }}"
+           placeholder="e.g. 6">
+    <select name="unit" aria-label="Unit">
+      {% for unit in units %}
+        <option value="{{ unit }}" {% if item and item.unit == unit %}selected{% endif %}>{{ unit }}</option>
+      {% endfor %}
+    </select>
+  </div>
+{% endmacro %}
