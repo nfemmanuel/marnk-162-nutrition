@@ -100,4 +100,5 @@ def cook_from_inventory():
         text=", ".join(have),
         results=match_recipes(have) if have else None,
         from_inventory=True,
+        have=have,
     )

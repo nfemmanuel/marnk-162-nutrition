@@ -12,7 +12,16 @@
     <h3>Ingredients</h3>
     <ul>
       {% for ingredient in recipe.ingredients %}
-        <li>{{ ingredient.amount }} {{ ingredient.name }}</li>
+        <li>
+          {% if missing_names is not none %}
+            {% if ingredient.name|trim|lower in missing_names %}
+              <span class="ingredient-status missing"><span aria-hidden="true">✗</span><span class="visually-hidden">missing</span></span>
+            {% else %}
+              <span class="ingredient-status have"><span aria-hidden="true">✓</span><span class="visually-hidden">have</span></span>
+            {% endif %}
+          {% endif %}
+          {{ ingredient.amount }} {{ ingredient.name }}
+        </li>
       {% endfor %}
     </ul>
   </section>

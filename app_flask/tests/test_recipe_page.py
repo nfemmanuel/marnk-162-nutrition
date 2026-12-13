@@ -4,6 +4,7 @@ import unittest
 
 from app_flask.nutrition import create_app
 from app_flask.nutrition.db import db
+from app_flask.nutrition.inventory_service import add_inventory_item
 from app_flask.nutrition.models import Recipe, RecipeIngredient, RecipeStep
 from app_flask.nutrition.user_service import create_user
 
@@ -29,7 +30,7 @@ class RecipePageTest(unittest.TestCase):
         )
         self.recipe.ingredients.extend(
             [
-                RecipeIngredient(name="Chicken", amount="200 g"),
+                RecipeIngredient(name="Chicken Breast", amount="200 g"),
                 RecipeIngredient(name="Rice", amount="1 cup"),
             ]
         )
@@ -56,7 +57,39 @@ class RecipePageTest(unittest.TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertIn(b"200 g Chicken", page.data)
         self.assertIn(b"1 cup Rice", page.data)
+        self.assertNotIn(b"ingredient-status", page.data)
         self.assertLess(page.data.index(b"Cook the rice."), page.data.index(b"Add the chicken."))
+
+    def test_recipe_from_search_marks_have_and_missing_with_accessible_text(self):
+        search = self.client.get("/cook", query_string={"ingredients": "chicken"})
+        self.assertIn(
+            f'href="/recipes/{self.recipe.id}?ingredients=chicken"'.encode(),
+            search.data,
+        )
+
+        page = self.client.get(
+            f"/recipes/{self.recipe.id}", query_string={"ingredients": ["chicken"]}
+        )
+
+        self.assertIn(b'class="ingredient-status have"', page.data)
+        self.assertIn(b'<span aria-hidden="true">\xe2\x9c\x93</span>', page.data)
+        self.assertIn(b'class="visually-hidden">have</span>', page.data)
+        self.assertIn(b'class="ingredient-status missing"', page.data)
+        self.assertIn(b'<span aria-hidden="true">\xe2\x9c\x97</span>', page.data)
+        self.assertIn(b'class="visually-hidden">missing</span>', page.data)
+
+    def test_recipe_opened_elsewhere_uses_signed_in_users_kitchen(self):
+        user = create_user("ana@example.com", "secret123")
+        add_inventory_item(user.id, "rice")
+        self.client.post(
+            "/login",
+            data={"email": "ana@example.com", "password": "secret123"},
+        )
+
+        page = self.client.get(f"/recipes/{self.recipe.id}")
+
+        self.assertIn(b'class="ingredient-status missing"', page.data)
+        self.assertIn(b'class="ingredient-status have"', page.data)
 
     def test_guest_recipe_page_links_back_to_search(self):
         page = self.client.get(f"/recipes/{self.recipe.id}")
@@ -106,7 +139,7 @@ class RecipePageTest(unittest.TestCase):
 
         self.assertEqual(page.status_code, 200)
         self.assertIn(
-            f'href="/recipes/{self.recipe.id}"'.encode(),
+            f'href="/recipes/{self.recipe.id}?ingredients=rice"'.encode(),
             page.data,
         )
 
