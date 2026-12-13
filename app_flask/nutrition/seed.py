@@ -3,7 +3,7 @@
 import click
 from flask.cli import with_appcontext
 
-from .db import db
+from .db import db, upgrade_recipe_metadata
 from .models import Recipe, RecipeIngredient, RecipeStep
 from .recipe_api import download_recipes
 
@@ -19,6 +19,7 @@ def seed_recipes_command(count):
         raise click.ClickException(str(exc)) from exc
 
     db.create_all()
+    upgrade_recipe_metadata()
     added = 0
     for entry in recipes:
         existing = db.session.execute(
@@ -27,6 +28,8 @@ def seed_recipes_command(count):
             )
         ).scalar_one_or_none()
         if existing is not None:
+            existing.image_url = entry["image_url"]
+            existing.source_link = entry["source_link"]
             if not existing.steps:
                 existing.steps.extend(
                     RecipeStep(step_number=index, text=text)

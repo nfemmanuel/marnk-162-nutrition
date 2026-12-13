@@ -149,6 +149,24 @@ header nav button[type="submit"]:hover {
     width: 1px;
 }
 
+.recipe-image {
+    border-radius: var(--nut-radius);
+    display: block;
+    height: auto;
+    margin-bottom: 1rem;
+    max-height: 28rem;
+    object-fit: cover;
+    width: 100%;
+}
+
+.recipe-thumbnail {
+    aspect-ratio: 1;
+    border-radius: 0.5rem;
+    height: 5rem;
+    object-fit: cover;
+    width: 5rem;
+}
+
 /* The pistachio dot is too light to read as text, so it stays decorative */
 .wordmark-dot {
     color: var(--nut-pistachio-dark);

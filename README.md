@@ -32,7 +32,7 @@ flask --app nutrition seed-ingredients
 flask --app nutrition run
 ```
 
-Then open http://127.0.0.1:5000. `init-db` creates the database in `app_flask/instance/` (git ignores it) and only adds missing tables, so it's safe to run again. `seed-recipes` downloads the 40 starter recipes from TheMealDB (internet needed, no API key) and skips ones already stored; `seed-ingredients` loads their calories and macros from `nutrition/data/`. Both are safe to run again.
+Then open http://127.0.0.1:5000. `init-db` creates the database in `app_flask/instance/` (git ignores it) and adds missing tables or recipe metadata columns, so it's safe to run again. `seed-recipes` downloads the 40 starter recipes from TheMealDB (internet needed, no API key), updates existing recipes' photos and source links, and adds new recipes; `seed-ingredients` loads their calories and macros from `nutrition/data/`. Both are safe to run again.
 
 ## Run the tests
 
@@ -63,6 +63,10 @@ https://muya123.pythonanywhere.com/register
 
 The live deployment has been verified with all 40 starter recipes and their
 ingredient data loaded.
+
+After deploying recipe photos and source links, run `seed-recipes` once to
+populate this metadata for recipes already in the database. `init-db` adds the
+new nullable columns without deleting existing recipe data.
 
 In the PythonAnywhere WSGI file, set `os.environ["NUTRITION_ENV"] = "production"`
 before creating the Flask app. Keep `SECRET_KEY` in the host configuration

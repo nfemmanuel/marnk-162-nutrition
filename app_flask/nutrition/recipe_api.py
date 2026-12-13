@@ -2,7 +2,7 @@
 
 import json
 import re
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 BASE_URL = "https://www.themealdb.com/api/json/v1/1/search.php"
@@ -12,6 +12,20 @@ SEARCH_TERMS = (
     "potato", "curry", "vegetarian", "lentil", "pork", "noodle", "bean",
     "cake", "salad", "bread", "lamb", "pie", "shrimp", "tofu",
 )
+
+
+def _web_url(value):
+    """Return an optional HTTP(S) URL from an API field."""
+    if not isinstance(value, str):
+        return None
+    value = value.strip()
+    try:
+        parsed = urlsplit(value)
+    except ValueError:
+        return None
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        return None
+    return value
 
 
 def validate_meal(meal):
@@ -54,6 +68,8 @@ def validate_meal(meal):
         "source_id": meal_id,
         # An API lookup URL, not an unverified website permalink.
         "source_url": f"https://www.themealdb.com/api/json/v1/1/lookup.php?i={meal_id}",
+        "image_url": _web_url(meal.get("strMealThumb")),
+        "source_link": _web_url(meal.get("strSource")),
         "ingredients": ingredients,
         "instructions": instructions,
     }

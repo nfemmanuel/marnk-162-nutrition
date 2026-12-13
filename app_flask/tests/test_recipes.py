@@ -12,6 +12,8 @@ from app_flask.nutrition.recipe_api import download_recipes, validate_meal
 def sample_meal(number, name=None):
     return {
         "idMeal": str(number), "strMeal": name or f"Recipe {number}",
+        "strMealThumb": f"https://www.themealdb.com/images/meals/{number}.jpg",
+        "strSource": f"https://example.com/recipes/{number}",
         "strIngredient1": "Rice", "strMeasure1": "1 cup",
         "strIngredient2": "Water", "strMeasure2": "2 cups",
         "strInstructions": "Cook the rice.\r\n\r\nServe it.",
@@ -27,6 +29,20 @@ class APIValidationTest(unittest.TestCase):
         self.assertEqual(record["instructions"], ["Cook the rice.", "Serve it."])
         self.assertEqual(record["source"], "TheMealDB")
         self.assertIn("lookup.php?i=52795", record["source_url"])
+        self.assertEqual(
+            record["image_url"], "https://www.themealdb.com/images/meals/52795.jpg"
+        )
+        self.assertEqual(record["source_link"], "https://example.com/recipes/52795")
+
+    def test_invalid_or_missing_optional_source_urls_are_none(self):
+        meal = sample_meal(1)
+        meal["strMealThumb"] = "javascript:alert(1)"
+        meal["strSource"] = ""
+
+        record = validate_meal(meal)
+
+        self.assertIsNone(record["image_url"])
+        self.assertIsNone(record["source_link"])
 
     def test_instruction_steps_preserve_order_and_drop_blank_lines(self):
         """Instruction text keeps its order and excludes blank lines."""
@@ -145,7 +161,7 @@ class RecipeSeedTest(unittest.TestCase):
         )
 
     def test_seed_adds_steps_to_an_existing_recipe(self):
-        """Seeding fills missing steps on an already stored recipe."""
+        """Seeding fills missing steps and refreshes source metadata."""
         recipe = Recipe(
             name="Recipe 1",
             source="TheMealDB",
@@ -171,6 +187,37 @@ class RecipeSeedTest(unittest.TestCase):
             [step.text for step in stored.steps],
             ["Cook the rice.", "Serve it."],
         )
+        self.assertEqual(
+            stored.image_url, "https://www.themealdb.com/images/meals/1.jpg"
+        )
+        self.assertEqual(stored.source_link, "https://example.com/recipes/1")
+
+    def test_init_db_adds_metadata_columns_to_an_existing_recipe_table(self):
+        """init-db upgrades an older recipes table without losing its rows."""
+        db.drop_all()
+        with db.engine.begin() as connection:
+            connection.exec_driver_sql(
+                "CREATE TABLE recipes ("
+                "id INTEGER PRIMARY KEY, name VARCHAR(120) NOT NULL, "
+                "source VARCHAR(40) NOT NULL, source_id VARCHAR(40) NOT NULL, "
+                "source_url VARCHAR(255) NOT NULL, "
+                "UNIQUE (source, source_id))"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO recipes (id, name, source, source_id, source_url) "
+                "VALUES (1, 'Old recipe', 'TheMealDB', '1', 'lookup')"
+            )
+
+        result = self.app.test_cli_runner().invoke(args=["init-db"])
+
+        self.assertEqual(result.exit_code, 0, result.output)
+        columns = {
+            column["name"] for column in db.inspect(db.engine).get_columns("recipes")
+        }
+        stored = db.session.get(Recipe, 1)
+        self.assertIn("image_url", columns)
+        self.assertIn("source_link", columns)
+        self.assertEqual(stored.name, "Old recipe")
 
     def test_download_failure_does_not_change_tables(self):
         """A failed download leaves the recipe tables unchanged."""

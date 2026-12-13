@@ -56,15 +56,15 @@ Routes call service modules and never write queries themselves. The home route h
 | [`app_flask/nutrition/saved_service.py`](../app_flask/nutrition/saved_service.py) | Saved recipes per user | `save_recipe`, `remove_saved_recipe`, `list_saved_recipes`, `saved_recipe_ids` | NUT-38, NUT-41 (unknown user check) |
 | [`app_flask/nutrition/recipe_service.py`](../app_flask/nutrition/recipe_service.py) | Recipe lookup for detail pages | `get_recipe` | NUT-49 |
 | [`app_flask/nutrition/recipes.py`](../app_flask/nutrition/recipes.py) | Public recipe detail route | `recipes_bp`, `detail` | NUT-49 |
-| [`app_flask/nutrition/recipe_api.py`](../app_flask/nutrition/recipe_api.py) | Downloads and validates TheMealDB recipes, including instructions | `fetch_meals`, `validate_meal`, `download_recipes` | NUT-27, NUT-49 |
-| [`app_flask/nutrition/seed.py`](../app_flask/nutrition/seed.py) | Stores recipes, ingredients and ordered steps | `seed_recipes_command` | NUT-27, NUT-49 |
+| [`app_flask/nutrition/recipe_api.py`](../app_flask/nutrition/recipe_api.py) | Downloads and validates TheMealDB recipes, including instructions, photos and original links | `fetch_meals`, `validate_meal`, `download_recipes` | NUT-27, NUT-49 |
+| [`app_flask/nutrition/seed.py`](../app_flask/nutrition/seed.py) | Stores recipes, ingredients, photos, source links and ordered steps | `seed_recipes_command` | NUT-27, NUT-49 |
 | [`app_flask/nutrition/macros.py`](../app_flask/nutrition/macros.py) | Loads USDA macros and totals a recipe | `seed_ingredients_command`, `load_macros`, `to_grams`, `recipe_totals`, `names_without_macros` | NUT-28 |
 | [`app_flask/nutrition/matching.py`](../app_flask/nutrition/matching.py) | Ranks recipes and compares recipe ingredients with what the user has | `match_recipes`, `missing_ingredients`, `covers`, `food_ids`, `clean`, `STAPLES`, `MAX_RESULTS` | NUT-34, NUT-36 (staples, partial names, same food) |
 | [`templates/base.html`](../app_flask/nutrition/templates/base.html) | The layout every page extends, with the nav and flashed messages | `title` and `content` blocks | NUT-3, NUT-5, NUT-39 (Saved recipes link) |
 | [`templates/home.html`](../app_flask/nutrition/templates/home.html) | Home page | links to `/login` and `/register` | NUT-6 |
 | [`templates/login.html`](../app_flask/nutrition/templates/login.html), [`register.html`](../app_flask/nutrition/templates/register.html), [`account.html`](../app_flask/nutrition/templates/account.html), [`delete_account.html`](../app_flask/nutrition/templates/delete_account.html) | Login, registration, account and account deletion pages | | NUT-5, NUT-57 |
-| [`templates/saved.html`](../app_flask/nutrition/templates/saved.html) | Saved recipe links and ingredient previews | `recipes`, Remove button | NUT-39, NUT-49 |
-| [`templates/recipe.html`](../app_flask/nutrition/templates/recipe.html) | Recipe ingredients and ordered instructions | `recipe` | NUT-49 |
+| [`templates/saved.html`](../app_flask/nutrition/templates/saved.html) | Saved recipe links, thumbnails and ingredient previews | `recipes`, Remove button | NUT-39, NUT-49 |
+| [`templates/recipe.html`](../app_flask/nutrition/templates/recipe.html) | Recipe photo, source, ingredients and ordered instructions | `recipe` | NUT-49 |
 | [`templates/_save_button.html`](../app_flask/nutrition/templates/_save_button.html) | A Save button for any page that lists recipes. No page includes it yet | needs `recipe` and `saved_ids` | NUT-40 |
 | [`app_flask/nutrition/static/style.css`](../app_flask/nutrition/static/style.css) | Styles. Imports Pico CSS 2 from a CDN, then adds a few rules | | NUT-3, NUT-7 |
 | [`app_flask/nutrition/data/`](../app_flask/nutrition/data) | USDA numbers and its own README | `foods.csv`, `ingredients.csv` | NUT-28 |
@@ -76,7 +76,7 @@ Routes call service modules and never write queries themselves. The home route h
 ## Data model
 
 - `users` has `id`, a unique `email`, `password_hash` (never the password) and `created_at`. `delete_user` removes a user with their `saved_recipes` and `inventory_items` rows in one transaction; recipes stay.
-- `recipes` has `id`, `name`, `source`, `source_id` and `source_url`. The pair `source` and `source_id` is unique.
+- `recipes` has `id`, `name`, `source`, `source_id`, the API `source_url`, and optional `image_url` and human-readable `source_link`. The pair `source` and `source_id` is unique.
 - `recipe_ingredients` has `id`, `recipe_id` (to `recipes`), `name` and `amount` as text such as "200g". Deleting a recipe deletes its ingredients.
 - `recipe_steps` has `id`, `recipe_id`, `step_number` and instruction `text`; steps are displayed in their saved order.
 - `foods` has `fdc_id` (USDA's ID), a `description`, and per 100 g `calories`, `protein`, `carbs` and `fat`.
@@ -99,8 +99,8 @@ Routes call service modules and never write queries themselves. The home route h
 
 Run these from `app_flask/` with `flask --app nutrition`.
 
-- `init-db` creates missing tables and keeps data.
-- `seed-recipes` downloads recipes from TheMealDB (internet needed), 40 by default and 30 to 50 with `--count`. It skips recipes already stored, but fills in missing instruction steps for existing recipes; a failed download changes nothing.
+- `init-db` creates missing tables, adds recipe metadata columns to older databases, and keeps data.
+- `seed-recipes` downloads recipes from TheMealDB (internet needed), 40 by default and 30 to 50 with `--count`. It updates photos and source links and fills in missing instruction steps for existing recipes; a failed download changes nothing.
 - `seed-ingredients` replaces the `foods` and `ingredients` tables with the CSV files in `data/`. A bad row changes nothing. It lists recipe ingredients that have no row yet.
 
 Docker runs `init-db`, then `seed-recipes` (the app still starts if it fails), then `seed-ingredients`, then `run --host 0.0.0.0`, on every start.

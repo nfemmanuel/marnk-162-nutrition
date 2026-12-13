@@ -45,6 +45,8 @@ class Recipe(db.Model):
     source = db.Column(db.String(40), nullable=False)
     source_id = db.Column(db.String(40), nullable=False)
     source_url = db.Column(db.String(255), nullable=False)
+    image_url = db.Column(db.String(500))
+    source_link = db.Column(db.String(500))
     __table_args__ = (db.UniqueConstraint("source", "source_id"),)
     ingredients = db.relationship(
         "RecipeIngredient", backref="recipe", cascade="all, delete-orphan"

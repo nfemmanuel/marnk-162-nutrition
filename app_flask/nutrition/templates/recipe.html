@@ -6,6 +6,11 @@
 <main>
   <a href="{{ url_for('cook.cook') }}">Back to recipe search</a>
   <h2>{{ recipe.name }}</h2>
+  {% if recipe.image_url %}
+    <img class="recipe-image" src="{{ recipe.image_url }}" alt="{{ recipe.name }}" loading="lazy">
+  {% endif %}
+  {% set source_link = recipe.source_link or ("https://www.themealdb.com/meal/" ~ recipe.source_id) %}
+  <p class="recipe-source">Source: <a href="{{ source_link }}">{% if recipe.source_link %}Original recipe{% else %}TheMealDB{% endif %}</a></p>
   {% include "_save_button.html" %}
 
   <section>
