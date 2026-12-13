@@ -146,3 +146,19 @@ class InventoryItem(db.Model):
             return ""
         # %g drops a useless ".0", so 6.0 shows as "6"
         return f"{self.quantity:g} {self.unit}"
+
+
+class ShoppingItem(db.Model):
+    """An ingredient on a user's to-buy list (NUT-74).
+
+    Like saved_recipes, the pair (user, name) is the primary key, so the
+    database itself keeps one copy of each name per user.
+    """
+
+    __tablename__ = "shopping_items"
+
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), primary_key=True)
+    name = db.Column(db.String(120), primary_key=True)
+    created_at = db.Column(
+        db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
