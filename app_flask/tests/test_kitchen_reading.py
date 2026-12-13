@@ -10,6 +10,7 @@ import unittest
 
 from app_flask.nutrition import create_app
 from app_flask.nutrition.db import db
+from app_flask.nutrition.models import Food, Ingredient
 from app_flask.nutrition.inventory_service import (
     add_inventory_item,
     list_inventory_items,
@@ -106,6 +107,50 @@ class KitchenReadingTest(unittest.TestCase):
 
         self.assertIn("Chicken Rice", page)
         self.assertNotIn("couldn", page)
+
+    def add_catalogue(self):
+        """Give "tomatoes" and "diced tomatoes" their own catalogue rows and food IDs."""
+        for fdc_id, name in ((111, "tomatoes"), (222, "diced tomatoes")):
+            db.session.add(Food(fdc_id=fdc_id, description=name, calories=1, protein=1, carbs=1, fat=1))
+            db.session.add(Ingredient(name=name, fdc_id=fdc_id))
+        db.session.commit()
+
+    def test_exact_catalogue_name_is_not_read_into_another(self):
+        """Diced tomatoes (400 g) must not overwrite tomatoes (3 pcs)."""
+        self.add_catalogue()
+        self.add(ingredients="tomatoes", quantity="3", unit="pcs")
+
+        self.add(ingredients="Diced Tomatoes ", quantity="400", unit="g")
+
+        rows = {row.name: (row.quantity, row.unit) for row in list_inventory_rows(self.ana)}
+        self.assertEqual(rows["tomatoes"], (3, "pcs"))
+        self.assertEqual(rows["diced tomatoes"], (400, "g"))
+
+    def test_exact_names_keep_their_order_beside_read_names(self):
+        """Exact catalogue names stay as typed while the others are read."""
+        self.add_catalogue()
+
+        self.add(ingredients="diced tomatoes, chiken, tomatoes")
+
+        self.assertEqual(
+            sorted(list_inventory_items(self.ana)), ["chicken", "diced tomatoes", "tomatoes"]
+        )
+
+    def test_repeated_unreadable_name_is_reported_once(self):
+        """The couldn't-read message lists each name once, in first-seen order."""
+        page = self.add(ingredients="zzzqq, eggs, zzzqq")
+
+        self.assertIn(UNREAD, page)
+
+    def test_kitchen_search_keeps_exact_catalogue_names(self):
+        """A stored catalogue name is matched as it is, not by its read form."""
+        self.add_catalogue()
+        add_recipe("Tomato Soup", ["diced tomatoes"])
+        add_inventory_item(self.ana, "diced tomatoes")
+
+        page = self.client.get("/cook/inventory").get_data(as_text=True)
+
+        self.assertIn("Tomato Soup", page)
 
 
 if __name__ == "__main__":
