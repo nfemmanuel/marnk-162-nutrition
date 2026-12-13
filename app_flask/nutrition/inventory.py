@@ -44,16 +44,24 @@ def add():
     quantity, unit, error = read_amount(
         request.form.get("quantity", ""), request.form.get("unit", "")
     )
-    if error is None and quantity is not None and len(names) > 1:
+    if error is None and quantity is not None and len(names) != 1:
         error = "Add an amount to one ingredient at a time."
     if error:
         flash(error)
         return redirect(url_for("inventory.inventory_list"))
 
+    if quantity is not None:
+        # One ingredient with an amount: add it, or update the amount if I have it
+        name = names[0].strip().lower()
+        if not add_inventory_item(current_user.id, name, quantity, unit):
+            set_inventory_amount(current_user.id, name, quantity, unit)
+        flash(f"{name}: {quantity:g} {unit}.")
+        return redirect(url_for("inventory.inventory_list"))
+
     added = 0
     for name in names:
         # The service skips ingredients the user already has
-        if add_inventory_item(current_user.id, name, quantity, unit):
+        if add_inventory_item(current_user.id, name):
             added += 1
 
     if added == 0:

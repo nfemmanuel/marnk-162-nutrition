@@ -94,6 +94,21 @@ class KitchenAmountTest(unittest.TestCase):
         self.assertIn(b"one ingredient at a time", page.data)
         self.assertEqual(list_inventory_items(self.ana), [])
 
+    def test_amount_for_an_item_i_have_updates_it(self):
+        """Adding eggs with an amount when I already have eggs changes their amount."""
+        add_inventory_item(self.ana, "eggs")
+
+        self.client.post("/inventory", data={"picked": "Eggs", "quantity": "12", "unit": "pcs"})
+
+        self.assertEqual(self.item(self.ana, "eggs").amount(), "12 pcs")
+
+    def test_amount_without_an_ingredient_is_refused(self):
+        """An amount with no ingredient name adds nothing and says why."""
+        page = self.client.post("/inventory", data={"quantity": "3", "unit": "kg"}, follow_redirects=True)
+
+        self.assertIn(b"one ingredient at a time", page.data)
+        self.assertEqual(list_inventory_items(self.ana), [])
+
     def test_add_with_bad_amount_is_refused(self):
         """A negative amount adds nothing and says why."""
         page = self.client.post(
