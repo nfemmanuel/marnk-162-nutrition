@@ -3,15 +3,11 @@ Mirrored in Confluence: https://marnk-162.atlassian.net/wiki/spaces/SD/pages/435
 
 This is the running map of the code on `main`, agreed at the Nov 10 standup. Read it to learn the code on your own time. Whoever merges a PR that adds or moves a file updates this page in the same PR.
 
-Last checked against `main` on Nov 20.
+Last checked against the kitchen-quantities and recipe-photos changes on Dec 13.
 
 ## What the app does today
 
-A visitor can open the home page, register, log in, see a bare account page and log out. A logged-in user gets a "Saved recipes" link in the nav. That page lists the user's saved recipes with their ingredients and a Remove button.
-
-The database can also hold recipes downloaded from TheMealDB and USDA calories and macros for their ingredients. Code exists to add up a recipe's macros and to rank recipes by the ingredients a user has. No page uses either yet.
-
-The route that saves a recipe exists, and so does a Save button template. No page includes the button yet, because no page lists recipes. So a user cannot save a recipe from the site today. The only other route is a temporary `/hello` page.
+A visitor can search for recipes from ingredients, open a recipe to see its photo, source, ingredients and instructions, and register or log in. Signed-in users can save recipes and manage My Kitchen, including optional amounts for ingredients. Recipe search compares ingredient names; kitchen amounts do not affect matching.
 
 ## Routes
 
@@ -26,6 +22,13 @@ The route that saves a recipe exists, and so does a Save button template. No pag
 | `GET /saved` | Yes | The user's saved recipes, newest first | `saved.py` |
 | `POST /saved/<recipe_id>` | Yes | Saves a recipe, then goes back to the page the user came from, or to `/saved` | `saved.py` |
 | `POST /saved/<recipe_id>/remove` | Yes | Removes a saved recipe, then shows `/saved` | `saved.py` |
+| `GET /cook` | No | Searches recipes from typed or selected ingredients | `cook.py` |
+| `GET /cook/inventory` | Yes | Searches recipes using My Kitchen | `cook.py` |
+| `GET /recipes/<recipe_id>` | No | Shows a recipe's photo, source, ingredients and instructions | `recipes.py` |
+| `GET /inventory` | Yes | Lists My Kitchen ingredients and optional amounts | `inventory.py` |
+| `POST /inventory` | Yes | Adds typed or selected ingredients, optionally with an amount | `inventory.py` |
+| `POST /inventory/remove` | Yes | Removes an ingredient from My Kitchen | `inventory.py` |
+| `POST /inventory/amount` | Yes | Changes or clears an ingredient's amount | `inventory.py` |
 | `GET /hello` | No | Temporary check that the app starts | `__init__.py` |
 
 A logged-out visitor who opens a page that needs login is sent to `/login`. A logged-in user who opens `/login` or `/register` is sent to `/account`. Saving a recipe that does not exist returns a 404.
@@ -47,23 +50,27 @@ Routes call service modules and never write queries themselves. The home route h
 | Path | What it does | Main names | Ticket |
 | --- | --- | --- | --- |
 | [`app_flask/nutrition/__init__.py`](../app_flask/nutrition/__init__.py) | App factory | `create_app`, `/hello` | NUT-3, later edits for NUT-5, NUT-6, NUT-27, NUT-28, NUT-39 |
-| [`app_flask/nutrition/db.py`](../app_flask/nutrition/db.py) | The shared database object and its table command | `db`, `init_db_command` | NUT-4 |
-| [`app_flask/nutrition/models.py`](../app_flask/nutrition/models.py) | The tables | `User`, `Recipe`, `RecipeIngredient`, `RecipeStep`, `Food`, `Ingredient`, `SavedRecipe` | NUT-4 (User), NUT-27, NUT-28, NUT-38, NUT-49 |
+| [`app_flask/nutrition/db.py`](../app_flask/nutrition/db.py) | The shared database object and its table command, which also adds new columns to old tables | `db`, `init_db_command`, `NEW_COLUMNS`, `add_missing_columns` | NUT-4, NUT-72, NUT-73 |
+| [`app_flask/nutrition/models.py`](../app_flask/nutrition/models.py) | The tables | `User`, `Recipe`, `RecipeIngredient`, `RecipeStep`, `Food`, `Ingredient`, `SavedRecipe`, `InventoryItem` | NUT-4 (User), NUT-27, NUT-28, NUT-38, NUT-42, NUT-49, NUT-72, NUT-73 |
 | [`app_flask/nutrition/auth.py`](../app_flask/nutrition/auth.py) | Login routes | `auth_blueprint`, `login_manager`, `register`, `login`, `logout`, `account` | NUT-5 |
 | [`app_flask/nutrition/user_service.py`](../app_flask/nutrition/user_service.py) | User checks and queries | `normalize_email`, `is_valid_email`, `get_user_by_email`, `get_user_by_id`, `get_user_by_session_id`, `create_user`, `delete_user` | NUT-5, NUT-57 |
 | [`app_flask/nutrition/home.py`](../app_flask/nutrition/home.py) | The home page route | `home_bp`, `index` | NUT-6 |
 | [`app_flask/nutrition/saved.py`](../app_flask/nutrition/saved.py) | Saved recipe routes | `saved_blueprint`, `saved_list`, `save`, `remove` | NUT-39 (list, remove), NUT-40 (save) |
 | [`app_flask/nutrition/saved_service.py`](../app_flask/nutrition/saved_service.py) | Saved recipes per user | `save_recipe`, `remove_saved_recipe`, `list_saved_recipes`, `saved_recipe_ids` | NUT-38, NUT-41 (unknown user check) |
+| [`app_flask/nutrition/inventory.py`](../app_flask/nutrition/inventory.py) | My Kitchen routes | `inventory_blueprint`, `inventory_list`, `add`, `remove`, `change_amount` | NUT-43, NUT-59, NUT-73 |
+| [`app_flask/nutrition/inventory_service.py`](../app_flask/nutrition/inventory_service.py) | Kitchen items per user, including optional amounts | `add_inventory_item`, `list_inventory_items`, `list_inventory_rows`, `set_inventory_amount`, `remove_inventory_item`, `read_amount`, `UNITS` | NUT-42, NUT-73 |
 | [`app_flask/nutrition/recipe_service.py`](../app_flask/nutrition/recipe_service.py) | Recipe lookup for detail pages | `get_recipe` | NUT-49 |
 | [`app_flask/nutrition/recipes.py`](../app_flask/nutrition/recipes.py) | Public recipe detail route | `recipes_bp`, `detail` | NUT-49 |
-| [`app_flask/nutrition/recipe_api.py`](../app_flask/nutrition/recipe_api.py) | Downloads and validates TheMealDB recipes, including instructions, photos and original links | `fetch_meals`, `validate_meal`, `download_recipes` | NUT-27, NUT-49 |
-| [`app_flask/nutrition/seed.py`](../app_flask/nutrition/seed.py) | Stores recipes, ingredients, photos, source links and ordered steps | `seed_recipes_command` | NUT-27, NUT-49 |
+| [`app_flask/nutrition/recipe_api.py`](../app_flask/nutrition/recipe_api.py) | Downloads and validates TheMealDB recipes, including instructions, photos and original links | `fetch_meals`, `validate_meal`, `download_recipes` | NUT-27, NUT-49, NUT-72 |
+| [`app_flask/nutrition/seed.py`](../app_flask/nutrition/seed.py) | Stores recipes, ingredients, photos, source links and ordered steps | `seed_recipes_command` | NUT-27, NUT-49, NUT-72 |
 | [`app_flask/nutrition/macros.py`](../app_flask/nutrition/macros.py) | Loads USDA macros and totals a recipe | `seed_ingredients_command`, `load_macros`, `to_grams`, `recipe_totals`, `names_without_macros` | NUT-28 |
 | [`app_flask/nutrition/matching.py`](../app_flask/nutrition/matching.py) | Ranks recipes and compares recipe ingredients with what the user has | `match_recipes`, `missing_ingredients`, `covers`, `food_ids`, `clean`, `STAPLES`, `MAX_RESULTS` | NUT-34, NUT-36 (staples, partial names, same food) |
 | [`templates/base.html`](../app_flask/nutrition/templates/base.html) | The layout every page extends, with the nav and flashed messages | `title` and `content` blocks | NUT-3, NUT-5, NUT-39 (Saved recipes link) |
 | [`templates/home.html`](../app_flask/nutrition/templates/home.html) | Home page | links to `/login` and `/register` | NUT-6 |
 | [`templates/login.html`](../app_flask/nutrition/templates/login.html), [`register.html`](../app_flask/nutrition/templates/register.html), [`account.html`](../app_flask/nutrition/templates/account.html), [`delete_account.html`](../app_flask/nutrition/templates/delete_account.html) | Login, registration, account and account deletion pages | | NUT-5, NUT-57 |
-| [`templates/saved.html`](../app_flask/nutrition/templates/saved.html) | Saved recipe links, thumbnails and ingredient previews | `recipes`, Remove button | NUT-39, NUT-49 |
+| [`templates/cook.html`](../app_flask/nutrition/templates/cook.html) | Recipe search and results with recipe thumbnails | Search ingredients, recipe results | NUT-29, NUT-72 |
+| [`templates/inventory.html`](../app_flask/nutrition/templates/inventory.html) | My Kitchen list, ingredient picker and optional amount controls | `items`, `ingredient_options` | NUT-43, NUT-73 |
+| [`templates/saved.html`](../app_flask/nutrition/templates/saved.html) | Saved recipe links, thumbnails and ingredient previews | `recipes`, Remove button | NUT-39, NUT-49, NUT-72 |
 | [`templates/recipe.html`](../app_flask/nutrition/templates/recipe.html) | Recipe photo, source, ingredients and ordered instructions | `recipe` | NUT-49 |
 | [`templates/_save_button.html`](../app_flask/nutrition/templates/_save_button.html) | A Save button for any page that lists recipes. No page includes it yet | needs `recipe` and `saved_ids` | NUT-40 |
 | [`app_flask/nutrition/static/style.css`](../app_flask/nutrition/static/style.css) | Styles. Imports Pico CSS 2 from a CDN, then adds a few rules | | NUT-3, NUT-7 |
@@ -82,6 +89,7 @@ Routes call service modules and never write queries themselves. The home route h
 - `foods` has `fdc_id` (USDA's ID), a `description`, and per 100 g `calories`, `protein`, `carbs` and `fat`.
 - `ingredients` has `name` (lowercase, the key) and `fdc_id` (to `foods`). An empty `fdc_id` marks a spice. Totals skip spices, and matching never treats two spices as the same food.
 - `saved_recipes` has `user_id` (to `users`) and `recipe_id` (to `recipes`) as a joint key, so one user cannot save a recipe twice, plus `created_at`.
+- `inventory_items` has `user_id` (to `users`) and `name` as a joint key, plus optional `quantity` and `unit` (pcs, g, kg, ml, l or cups; NUT-73). Recipe matching uses the ingredient names, not their amounts.
 
 `recipe_ingredients` links to `ingredients` by name only, with no foreign key. SQLite does not check foreign keys by default, so `save_recipe` checks that the user and the recipe exist before it adds a row.
 
@@ -99,8 +107,8 @@ Routes call service modules and never write queries themselves. The home route h
 
 Run these from `app_flask/` with `flask --app nutrition`.
 
-- `init-db` creates missing tables, adds recipe metadata columns to older databases, and keeps data.
-- `seed-recipes` downloads recipes from TheMealDB (internet needed), 40 by default and 30 to 50 with `--count`. It updates photos and source links and fills in missing instruction steps for existing recipes; a failed download changes nothing.
+- `init-db` creates missing tables, then uses `add_missing_columns()` and `NEW_COLUMNS` in `db.py` to add new columns to existing tables (including kitchen amounts and recipe photo/source metadata) without losing data.
+- `seed-recipes` downloads recipes from TheMealDB (internet needed), 40 by default and 30 to 50 with `--count`. It uses the same `add_missing_columns()` migration, updates photos and source links, and fills in missing instruction steps for existing recipes; a failed download changes nothing.
 - `seed-ingredients` replaces the `foods` and `ingredients` tables with the CSV files in `data/`. A bad row changes nothing. It lists recipe ingredients that have no row yet.
 
 Docker runs `init-db`, then `seed-recipes` (the app still starts if it fails), then `seed-ingredients`, then `run --host 0.0.0.0`, on every start.
@@ -115,8 +123,9 @@ The tests are in [`app_flask/tests/`](../app_flask/tests). From the repo root, w
 | `test_home.py` | The home page loads with its text and its login and register links |
 | `test_models.py` | Saving a `User`, unique email, `init-db` |
 | `test_auth.py` | Register (bad password, bad email, duplicate email), login, logout |
-| `test_recipes.py` | Meal validation, the download loop, `seed-recipes` repeat and failure |
+| `test_recipes.py` | Meal validation, the download loop, `seed-recipes` repeat and failure, and recipe metadata migrations |
 | `test_macros.py` | `seed-ingredients`, `to_grams` and `recipe_totals` |
+| `test_kitchen_amounts.py` | Reading a typed amount, adding and editing amounts in My Kitchen, another user's items, and `add_missing_columns` on an older database |
 | `test_matching.py` | `match_recipes` ranking, ties, case, empty input, staples, partial names and same-food names |
 | `test_saved_service.py` | The `saved_recipes` table and the four service functions, including refusing an unknown user or recipe |
 | `test_saved.py` | The `/saved` pages through the test client (list, remove, save, login needed, another user's list) and the Save button template |

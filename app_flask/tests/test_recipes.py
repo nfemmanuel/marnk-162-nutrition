@@ -220,9 +220,15 @@ class RecipeSeedTest(unittest.TestCase):
         columns = {
             column["name"] for column in db.inspect(db.engine).get_columns("recipes")
         }
+        inventory_columns = {
+            column["name"]
+            for column in db.inspect(db.engine).get_columns("inventory_items")
+        }
         stored = db.session.get(Recipe, 1)
         self.assertIn("image_url", columns)
         self.assertIn("source_link", columns)
+        self.assertIn("quantity", inventory_columns)
+        self.assertIn("unit", inventory_columns)
         self.assertEqual(stored.name, "Old recipe")
 
     def test_download_failure_does_not_change_tables(self):

@@ -3,7 +3,7 @@
 import click
 from flask.cli import with_appcontext
 
-from .db import db, upgrade_recipe_metadata
+from .db import add_missing_columns, db
 from .models import Recipe, RecipeIngredient, RecipeStep
 from .recipe_api import download_recipes
 
@@ -19,7 +19,7 @@ def seed_recipes_command(count):
         raise click.ClickException(str(exc)) from exc
 
     db.create_all()
-    upgrade_recipe_metadata()
+    add_missing_columns()
     added = 0
     for entry in recipes:
         existing = db.session.execute(
