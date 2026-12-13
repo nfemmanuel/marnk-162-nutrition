@@ -283,3 +283,53 @@ article button[type="submit"],
     font-size: 1.15rem;
     font-weight: 800;
 }
+
+/* NUT-73: amounts in My Kitchen */
+.amount-fields {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.amount-fields input {
+    flex: 1;
+}
+
+.amount-fields select {
+    flex: 0 0 6rem;
+}
+
+.inventory .item-name {
+    flex: 1;
+}
+
+.inventory .amount {
+    color: var(--nut-muted);
+}
+
+.inventory .edit-amount {
+    margin: 0;
+}
+
+.inventory .edit-amount summary {
+    cursor: pointer;
+    font-size: 0.9rem;
+}
+
+.inventory .edit-amount[open] form {
+    margin-top: 0.5rem;
+}
+
+@media (max-width: 576px) {
+    .inventory li {
+        flex-wrap: wrap;
+    }
+
+    .inventory .edit-amount[open] {
+        flex-basis: 100%;
+        order: 1;
+    }
+
+    .amount-fields input {
+        min-width: 0;
+    }
+}

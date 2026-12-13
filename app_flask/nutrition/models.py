@@ -128,10 +128,21 @@ class InventoryItem(db.Model):
     """A free-form ingredient in a user's kitchen inventory.
 
     The two-column key lets different users save the same ingredient
-    while keeping each user's list unique.
+    while keeping each user's list unique. The amount is optional (NUT-73):
+    "6 pcs" is quantity 6 and unit "pcs", and an item with no amount has
+    both left empty.
     """
 
     __tablename__ = "inventory_items"
 
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), primary_key=True)
     name = db.Column(db.String(120), primary_key=True)
+    quantity = db.Column(db.Float)
+    unit = db.Column(db.String(10))
+
+    def amount(self):
+        """Return the amount as text, like "6 pcs" or "0.5 kg", or "" when there is none."""
+        if self.quantity is None:
+            return ""
+        # %g drops a useless ".0", so 6.0 shows as "6"
+        return f"{self.quantity:g} {self.unit}"

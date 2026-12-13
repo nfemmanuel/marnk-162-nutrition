@@ -1,4 +1,4 @@
-"""HTTP routes for My Kitchen (NUT-43, NUT-59).
+"""HTTP routes for My Kitchen (NUT-43, NUT-59, NUT-73).
 
 The inventory service uses the logged-in user's ID for every lookup and
 change. Ingredient suggestions come from a catalogue shared by all users.
@@ -8,7 +8,14 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from .ingredient_service import list_ingredient_names
-from .inventory_service import add_inventory_item, list_inventory_items, remove_inventory_item
+from .inventory_service import (
+    UNITS,
+    add_inventory_item,
+    list_inventory_rows,
+    read_amount,
+    remove_inventory_item,
+    set_inventory_amount,
+)
 
 
 inventory_blueprint = Blueprint("inventory", __name__)
@@ -18,8 +25,10 @@ inventory_blueprint = Blueprint("inventory", __name__)
 @login_required
 def inventory_list():
     """Show the logged-in user's ingredients from A to Z, with a form to add more."""
-    items = list_inventory_items(current_user.id)
-    return render_template("inventory.html", items=items, ingredient_options=list_ingredient_names())
+    items = list_inventory_rows(current_user.id)
+    return render_template(
+        "inventory.html", items=items, units=UNITS, ingredient_options=list_ingredient_names()
+    )
 
 
 @inventory_blueprint.route("/inventory", methods=["POST"])
@@ -30,10 +39,28 @@ def add():
     # Split the text area only. The autocomplete field already holds one ingredient.
     names = text.replace("\n", ",").split(",")
     names.append(request.form.get("picked", ""))
+    names = [name for name in names if name.strip()]
+
+    quantity, unit, error = read_amount(
+        request.form.get("quantity", ""), request.form.get("unit", "")
+    )
+    if error is None and quantity is not None and len(names) != 1:
+        error = "Add an amount to one ingredient at a time."
+    if error:
+        flash(error)
+        return redirect(url_for("inventory.inventory_list"))
+
+    if quantity is not None:
+        # One ingredient with an amount: add it, or update the amount if I have it
+        name = names[0].strip().lower()
+        if not add_inventory_item(current_user.id, name, quantity, unit):
+            set_inventory_amount(current_user.id, name, quantity, unit)
+        flash(f"{name}: {quantity:g} {unit}.")
+        return redirect(url_for("inventory.inventory_list"))
 
     added = 0
     for name in names:
-        # The service skips blanks and ingredients the user already has
+        # The service skips ingredients the user already has
         if add_inventory_item(current_user.id, name):
             added += 1
 
@@ -53,4 +80,23 @@ def remove():
     name = request.form.get("name", "")
     if remove_inventory_item(current_user.id, name):
         flash(f"Removed {name}.")
+    return redirect(url_for("inventory.inventory_list"))
+
+
+@inventory_blueprint.route("/inventory/amount", methods=["POST"])
+@login_required
+def change_amount():
+    """Change or clear the amount of one ingredient in the logged-in user's kitchen."""
+    name = request.form.get("name", "")
+    quantity, unit, error = read_amount(
+        request.form.get("quantity", ""), request.form.get("unit", "")
+    )
+    if error:
+        flash(error)
+    elif not set_inventory_amount(current_user.id, name, quantity, unit):
+        flash(f"{name} is not in your kitchen.")
+    elif quantity is None:
+        flash(f"Cleared the amount of {name}.")
+    else:
+        flash(f"{name}: {quantity:g} {unit}.")
     return redirect(url_for("inventory.inventory_list"))

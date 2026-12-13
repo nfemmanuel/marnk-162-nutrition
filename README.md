@@ -85,6 +85,10 @@ flask --app nutrition seed-ingredients
 ```
 
 Then reload `muya123.pythonanywhere.com` from the PythonAnywhere **Web** page.
+`init-db` also adds columns that newer code needs to tables that already
+exist (listed in `NEW_COLUMNS` in `db.py`), so an older database keeps its
+data. For example, NUT-73 adds `quantity` and `unit` to `inventory_items`;
+items saved before it simply have no amount.
 The deployment costs $0 on the free tier. Its SQLite database persists across
 application reloads and code redeployments, and the free web app must be
 renewed monthly from the PythonAnywhere dashboard.
