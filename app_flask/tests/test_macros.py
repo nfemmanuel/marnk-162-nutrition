@@ -52,6 +52,42 @@ class SeedIngredientsTest(unittest.TestCase):
             load_macros([], [{"name": "salt", "fdc_id": "", "category": "Other"}])
         self.assertEqual(ingredient_categories(), before)
 
+    def test_missing_and_blank_categories_are_rejected(self):
+        """A missing column or empty cell must not silently hide an ingredient."""
+        for row in ({"name": "salt", "fdc_id": ""},
+                    {"name": "salt", "fdc_id": "", "category": ""}):
+            with self.subTest(row=row):
+                with self.assertRaisesRegex(ValueError, "Invalid category for salt"):
+                    load_macros([], [row])
+
+    def test_categories_are_ordered_by_ingredient_name(self):
+        """All displays names alphabetically even if the CSV is unsorted."""
+        load_macros([], [
+            {"name": "salt", "fdc_id": "", "category": "Spices & sauces"},
+            {"name": "apples", "fdc_id": "", "category": "Fruit"},
+        ])
+        self.assertEqual(list(ingredient_categories().items()), [
+            ("apples", "Fruit"), ("salt", "Spices & sauces"),
+        ])
+
+    def test_upgrade_existing_ingredients_then_seed(self):
+        """Keep old rows during init-db and populate categories on reseeding."""
+        db.session.execute(db.text("DROP TABLE ingredients"))
+        db.session.execute(db.text(
+            "CREATE TABLE ingredients (name VARCHAR(120) PRIMARY KEY, fdc_id INTEGER)"
+        ))
+        db.session.execute(db.text("INSERT INTO ingredients (name) VALUES ('salt')"))
+        db.session.commit()
+
+        for _ in range(2):
+            result = self.runner.invoke(args=["init-db"])
+            self.assertEqual(result.exit_code, 0, result.output)
+            self.assertEqual(ingredient_categories(), {"salt": None})
+
+        result = self.runner.invoke(args=["seed-ingredients"])
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertEqual(ingredient_categories()["salt"], "Spices & sauces")
+
     def test_running_it_again_keeps_one_copy(self):
         """A second run replaces the rows instead of adding them twice."""
         foods = db.session.query(Food).count()
