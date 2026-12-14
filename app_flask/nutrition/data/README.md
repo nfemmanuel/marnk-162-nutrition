@@ -23,8 +23,10 @@ After upgrading an existing database, run `init-db` and then `seed-ingredients` 
 
 - `egg plants` uses AUBERGINE because the separate word `egg` would match EGG.
 - `cooking wine` uses WINE GLASS because `cooking` would match COOKING (a frying pan).
+- `peanut butter` uses PEANUTS because BUTTER suggests dairy.
+- `chicken wings` uses CHICKEN because WING depicts a feathered wing.
 
-Pages read the stored emoji. An ingredient outside the catalogue displays its name alone.
+Pages reuse the stored emoji for singular and plural forms, such as `carrot` and `carrots`. Names with no catalogue match display on their own.
 
 ## Source
 

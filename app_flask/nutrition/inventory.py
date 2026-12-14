@@ -33,7 +33,7 @@ def inventory_list():
         items=items,
         units=UNITS,
         ingredient_options=list_ingredient_names(),
-        emojis=ingredient_emojis(),
+        emojis=ingredient_emojis(item.name for item in items),
     )
 
 
