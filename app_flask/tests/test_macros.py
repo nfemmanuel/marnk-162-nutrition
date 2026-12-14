@@ -9,6 +9,7 @@ import unittest
 
 from app_flask.nutrition import create_app
 from app_flask.nutrition.db import db
+from app_flask.nutrition.ingredient_service import CATEGORIES, ingredient_categories
 from app_flask.nutrition.macros import load_macros, read_csv, recipe_totals, to_grams
 from app_flask.nutrition.models import Food, Ingredient, Recipe, RecipeIngredient
 
@@ -37,6 +38,19 @@ class SeedIngredientsTest(unittest.TestCase):
         self.assertEqual(
             db.session.query(Ingredient).count(), len(read_csv("ingredients.csv"))
         )
+
+    def test_every_ingredient_has_a_valid_category(self):
+        """Check that all seven categories are used and survive seeding."""
+        rows = read_csv("ingredients.csv")
+        self.assertEqual({row["category"] for row in rows}, set(CATEGORIES))
+        self.assertEqual(ingredient_categories(), {r["name"]: r["category"] for r in rows})
+
+    def test_invalid_category_keeps_existing_data(self):
+        """Reject a typo without losing the current catalogue."""
+        before = ingredient_categories()
+        with self.assertRaisesRegex(ValueError, "Invalid category"):
+            load_macros([], [{"name": "salt", "fdc_id": "", "category": "Other"}])
+        self.assertEqual(ingredient_categories(), before)
 
     def test_running_it_again_keeps_one_copy(self):
         """A second run replaces the rows instead of adding them twice."""
