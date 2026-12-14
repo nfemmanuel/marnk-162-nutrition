@@ -10,13 +10,12 @@ from flask_sqlalchemy import SQLAlchemy
 
 db = SQLAlchemy()
 
+# Columns added to tables that already exist on a deployed database.
+# create_all() only makes new tables, so init-db adds these with ALTER TABLE.
 NEW_COLUMNS = {
-    "ingredients": {"category": "VARCHAR(40)"},  # NUT-70
+    "ingredients": {"category": "VARCHAR(32)", "emoji": "VARCHAR(8)"},
+    "recipes": {"image_url": "VARCHAR(500)", "source_link": "VARCHAR(500)"},
     "inventory_items": {"quantity": "FLOAT", "unit": "VARCHAR(10)"},  # NUT-73
-    "recipes": {
-        "image_url": "VARCHAR(500)",
-        "source_link": "VARCHAR(500)",
-    },  # NUT-72
 }
 
 
@@ -24,7 +23,7 @@ def add_missing_columns():
     """Add every column in NEW_COLUMNS that its table doesn't have yet.
 
     Return the added columns as "table.column" strings. Old rows get NULL,
-    which means "no amount" or no recipe photo/source link.
+    until seed-ingredients or seed-recipes fills in the catalogue data.
     """
     added = []
     for table, columns in NEW_COLUMNS.items():
@@ -42,7 +41,7 @@ def add_missing_columns():
 
 @click.command("init-db")
 def init_db_command():
-    """Create missing tables and columns."""
+    """Create any missing tables and columns."""
     db.create_all()
     added = add_missing_columns()
     click.echo("Created the database tables.")

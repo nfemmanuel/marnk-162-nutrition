@@ -95,6 +95,18 @@ class ToBuyTest(unittest.TestCase):
         self.assertIn("Missing from your kitchen: chicken, onion", page)
         self.assertIn(f'action="{self.add_url}"', page)
 
+    def test_search_marks_do_not_change_what_the_kitchen_needs(self):
+        """The search covers chicken, but the saved kitchen is empty."""
+        page = self.client.get(
+            self.recipe_url, query_string={"ingredients": "chicken"}
+        ).get_data(as_text=True)
+
+        self.assertEqual(page.count('class="ingredient-status missing"'), 2)
+        self.assertIn("Missing from your kitchen: chicken, onion, rice", page)
+        self.assertIn(f'action="{self.add_url}"', page)
+        self.client.post(self.add_url)
+        self.assertEqual(list_shopping_items(self.ana), ["chicken", "onion", "rice"])
+
     def test_add_missing_puts_them_on_the_list(self):
         """One click adds every missing ingredient and goes back to the recipe."""
         add_inventory_item(self.ana, "rice")

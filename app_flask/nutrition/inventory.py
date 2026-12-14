@@ -7,7 +7,7 @@ change. Ingredient suggestions come from a catalogue shared by all users.
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from .ingredient_service import list_ingredient_names
+from .ingredient_service import ingredient_emojis, list_ingredient_names
 from .inventory_service import (
     UNITS,
     add_inventory_item,
@@ -29,7 +29,11 @@ def inventory_list():
     """Show the logged-in user's ingredients from A to Z, with a form to add more."""
     items = list_inventory_rows(current_user.id)
     return render_template(
-        "inventory.html", items=items, units=UNITS, ingredient_options=list_ingredient_names()
+        "inventory.html",
+        items=items,
+        units=UNITS,
+        ingredient_options=list_ingredient_names(),
+        emojis=ingredient_emojis(item.name for item in items),
     )
 
 
