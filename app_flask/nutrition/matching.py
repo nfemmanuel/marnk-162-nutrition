@@ -80,7 +80,10 @@ def covers(mine, needed, foods):
 
 
 def _skipped_names():
-    """Return the names never counted as missing or used: staples and spices."""
+    """Return the names never counted as missing or used: staples and spices.
+
+    Spices are ingredients with no USDA food (agreed at the Nov 17 standup).
+    """
     spices = set(db.session.execute(
         db.select(Ingredient.name).where(Ingredient.fdc_id.is_(None))
     ).scalars())

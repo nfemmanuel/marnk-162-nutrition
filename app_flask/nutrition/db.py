@@ -2,7 +2,7 @@
 
 `db` is created here without an app and connected to it in create_app(), so
 models can import it without importing the app. `flask --app nutrition init-db`
-creates any missing tables and columns while keeping existing data.
+creates any missing tables and columns and keeps existing data.
 """
 
 import click
@@ -10,10 +10,8 @@ from flask_sqlalchemy import SQLAlchemy
 
 db = SQLAlchemy()
 
-# Columns added to tables that already exist in a deployed database.
-# create_all() only makes new tables, so init-db and seed-recipes add these
-# columns with ALTER TABLE.
 NEW_COLUMNS = {
+    "ingredients": {"category": "VARCHAR(40)"},  # NUT-70
     "inventory_items": {"quantity": "FLOAT", "unit": "VARCHAR(10)"},  # NUT-73
     "recipes": {
         "image_url": "VARCHAR(500)",

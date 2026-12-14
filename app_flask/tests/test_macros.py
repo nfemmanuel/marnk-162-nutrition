@@ -9,6 +9,7 @@ import unittest
 
 from app_flask.nutrition import create_app
 from app_flask.nutrition.db import db
+from app_flask.nutrition.ingredient_service import CATEGORIES, ingredient_categories
 from app_flask.nutrition.macros import load_macros, read_csv, recipe_totals, to_grams
 from app_flask.nutrition.models import Food, Ingredient, Recipe, RecipeIngredient
 
@@ -37,6 +38,55 @@ class SeedIngredientsTest(unittest.TestCase):
         self.assertEqual(
             db.session.query(Ingredient).count(), len(read_csv("ingredients.csv"))
         )
+
+    def test_every_ingredient_has_a_valid_category(self):
+        """Check that all seven categories are used and survive seeding."""
+        rows = read_csv("ingredients.csv")
+        self.assertEqual({row["category"] for row in rows}, set(CATEGORIES))
+        self.assertEqual(ingredient_categories(), {r["name"]: r["category"] for r in rows})
+
+    def test_invalid_category_keeps_existing_data(self):
+        """Reject a typo without losing the current catalogue."""
+        before = ingredient_categories()
+        with self.assertRaisesRegex(ValueError, "Invalid category"):
+            load_macros([], [{"name": "salt", "fdc_id": "", "category": "Other"}])
+        self.assertEqual(ingredient_categories(), before)
+
+    def test_missing_and_blank_categories_are_rejected(self):
+        """A missing column or empty cell must not silently hide an ingredient."""
+        for row in ({"name": "salt", "fdc_id": ""},
+                    {"name": "salt", "fdc_id": "", "category": ""}):
+            with self.subTest(row=row):
+                with self.assertRaisesRegex(ValueError, "Invalid category for salt"):
+                    load_macros([], [row])
+
+    def test_categories_are_ordered_by_ingredient_name(self):
+        """All displays names alphabetically even if the CSV is unsorted."""
+        load_macros([], [
+            {"name": "salt", "fdc_id": "", "category": "Spices & sauces"},
+            {"name": "apples", "fdc_id": "", "category": "Fruit"},
+        ])
+        self.assertEqual(list(ingredient_categories().items()), [
+            ("apples", "Fruit"), ("salt", "Spices & sauces"),
+        ])
+
+    def test_upgrade_existing_ingredients_then_seed(self):
+        """Keep old rows during init-db and populate categories on reseeding."""
+        db.session.execute(db.text("DROP TABLE ingredients"))
+        db.session.execute(db.text(
+            "CREATE TABLE ingredients (name VARCHAR(120) PRIMARY KEY, fdc_id INTEGER)"
+        ))
+        db.session.execute(db.text("INSERT INTO ingredients (name) VALUES ('salt')"))
+        db.session.commit()
+
+        for _ in range(2):
+            result = self.runner.invoke(args=["init-db"])
+            self.assertEqual(result.exit_code, 0, result.output)
+            self.assertEqual(ingredient_categories(), {"salt": None})
+
+        result = self.runner.invoke(args=["seed-ingredients"])
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertEqual(ingredient_categories()["salt"], "Spices & sauces")
 
     def test_running_it_again_keeps_one_copy(self):
         """A second run replaces the rows instead of adding them twice."""

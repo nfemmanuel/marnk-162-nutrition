@@ -11,6 +11,7 @@ from app_flask.nutrition import create_app
 from app_flask.nutrition.db import db
 from app_flask.nutrition.inventory_service import add_inventory_item, list_inventory_items
 from app_flask.nutrition.user_service import create_user
+from app_flask.tests.test_cook import add_recipe
 
 
 class InventoryPageTest(unittest.TestCase):
@@ -24,6 +25,8 @@ class InventoryPageTest(unittest.TestCase):
         self.context = self.app.app_context()
         self.context.push()
         db.create_all()
+        # read() only knows words from recipes (NUT-64)
+        add_recipe("Pantry", ["Rice", "Eggs", "Onion", "Butter"])
         self.ana = create_user("ana@example.com", "secret123").id
         self.ben = create_user("ben@example.com", "secret123").id
         self.client = self.app.test_client()

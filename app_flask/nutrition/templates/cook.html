@@ -18,14 +18,21 @@
     {% if ingredient_options %}
       <details{% if picked %} open{% endif %}>
         <summary>Pick ingredients from a list</summary>
-        <div class="ingredient-options">
-          {% for name in ingredient_options %}
-            <label>
-              <input type="checkbox" name="picked" value="{{ name }}"{% if name in picked %} checked{% endif %}>
-              {{ name }}
-            </label>
+        <fieldset class="ingredient-picker">
+          <legend>Filter by category</legend>
+          {% for category in ("All",) + categories %}
+            <input type="radio" name="category" id="filter-{{ loop.index }}" value="{{ category }}"{% if loop.first %} checked{% endif %}>
+            <label for="filter-{{ loop.index }}">{{ category }}</label>
           {% endfor %}
-        </div>
+          <div class="ingredient-options">
+            {% for name, category in ingredient_options.items() %}
+              <label data-category="{{ category }}">
+                <input type="checkbox" name="picked" value="{{ name }}"{% if name in picked %} checked{% endif %}>
+                {{ name }}
+              </label>
+            {% endfor %}
+          </div>
+        </fieldset>
       </details>
     {% endif %}
     <button type="submit">Find recipes</button>
