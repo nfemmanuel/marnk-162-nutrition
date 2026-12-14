@@ -106,7 +106,7 @@ def _compare(recipe, have, foods, skip):
 
 
 def missing_ingredients(recipe, have):
-    """Return the names a recipe still needs from `have`, a list of names (NUT-74).
+    """Return the names a recipe still needs from `have`, a list of names.
 
     Staples and spices are never missing, the same as in match_recipes().
     """
