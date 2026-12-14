@@ -19,3 +19,9 @@ def ingredient_categories():
 def list_ingredient_names():
     """Return ingredient names in alphabetical order."""
     return db.session.scalars(db.select(Ingredient.name).order_by(Ingredient.name)).all()
+
+
+def ingredient_emojis():
+    """Map catalogue names to their stored emojis."""
+    query = db.select(Ingredient.name, Ingredient.emoji).where(Ingredient.emoji.is_not(None))
+    return dict(db.session.execute(query).all())
