@@ -5,7 +5,7 @@ Calories, protein, carbs and fat per 100 g for every ingredient in the starter r
 | File | One row per | Columns |
 | --- | --- | --- |
 | `foods.csv` | USDA food | `fdc_id`, USDA's `description`, then `calories` (kcal), `protein`, `carbs` and `fat` (g) per 100 g |
-| `ingredients.csv` | ingredient name, in lowercase, as recipes use it | `name`, the `fdc_id` of the USDA food it means, and a `note` on choices (not loaded) |
+| `ingredients.csv` | ingredient name, in lowercase, as recipes use it | `name`, the `fdc_id` of the USDA food it means, its picker `category`, and a `note` on choices (not loaded) |
 
 Several names share one food (`onion`, `onions`, `red onions`), so its numbers are stored once.
 

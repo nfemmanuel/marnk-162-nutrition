@@ -281,6 +281,48 @@ article {
     padding: 0.25rem 0.75rem;
 }
 
+/* Keep native radio keyboard controls and show their labels as tabs. */
+.ingredient-picker {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+}
+
+.ingredient-picker > input {
+    position: absolute;
+    clip-path: inset(50%);
+}
+
+.ingredient-picker > label {
+    display: inline-block;
+    padding: 0.4rem 0.75rem;
+    margin: 0 0 0.4rem;
+    border-radius: 999px;
+    background: var(--nut-card);
+    color: var(--nut-forest);
+    cursor: pointer;
+}
+
+.ingredient-picker > input:checked + label {
+    background: var(--nut-pistachio);
+    font-weight: 700;
+}
+
+.ingredient-picker > input:focus-visible + label {
+    outline: 2px solid var(--nut-forest);
+}
+
+/* Hidden checkboxes stay selected and are submitted with the search. */
+[value="Vegetables"]:checked ~ .ingredient-options label:not([data-category="Vegetables"]),
+[value="Fruit"]:checked ~ .ingredient-options label:not([data-category="Fruit"]),
+[value="Meat & fish"]:checked ~ .ingredient-options label:not([data-category="Meat & fish"]),
+[value="Dairy & eggs"]:checked ~ .ingredient-options label:not([data-category="Dairy & eggs"]),
+[value="Grains & pasta"]:checked ~ .ingredient-options label:not([data-category="Grains & pasta"]),
+[value="Pantry & baking"]:checked ~ .ingredient-options label:not([data-category="Pantry & baking"]),
+[value="Spices & sauces"]:checked ~ .ingredient-options label:not([data-category="Spices & sauces"]) {
+    display: none;
+}
+
 .ingredient-options {
     max-height: 12rem;
     overflow-y: auto;
@@ -306,4 +348,59 @@ article button[type="submit"],
     font-family: "Manrope", system-ui, sans-serif;
     font-size: 1.15rem;
     font-weight: 800;
+}
+
+/* NUT-73: amounts in My Kitchen */
+.amount-fields {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.amount-fields input {
+    flex: 1;
+}
+
+.amount-fields select {
+    flex: 0 0 6rem;
+}
+
+.inventory .item-name {
+    flex: 1;
+}
+
+.inventory .amount {
+    color: var(--nut-muted);
+}
+
+.inventory .edit-amount {
+    margin: 0;
+}
+
+.inventory .edit-amount summary {
+    cursor: pointer;
+    font-size: 0.9rem;
+}
+
+.inventory .edit-amount[open] form {
+    margin-top: 0.5rem;
+}
+
+@media (max-width: 576px) {
+    .inventory li {
+        flex-wrap: wrap;
+    }
+
+    .inventory .edit-amount[open] {
+        flex-basis: 100%;
+        order: 1;
+    }
+
+    .amount-fields input {
+        min-width: 0;
+    }
+}
+
+/* NUT-74: to-buy button on the recipe page */
+.to-buy-button {
+    margin-top: 1rem;
 }
