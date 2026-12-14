@@ -28,9 +28,12 @@
     <button type="submit">Add</button>
   </form>
 
-  {% if items %}
+  {% set fields = namespace(index=0) %}
+  {% for category, items in groups.items() %}
+    <h3>{{ category }}</h3>
     <ul class="inventory">
       {% for item in items %}
+        {% set fields.index = fields.index + 1 %}
         <li>
           <span class="item-name">
             {{ ingredient_label(item.name, emojis) }}{% if item.quantity is not none %} · <span class="amount">{{ item.amount() }}</span>{% endif %}
@@ -40,8 +43,8 @@
             <form action="{{ url_for('inventory.change_amount') }}" method="post">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <input type="hidden" name="name" value="{{ item.name }}">
-              <label for="amount-{{ loop.index }}">Amount of {{ item.name }} (leave empty to clear)</label>
-              {{ amount_fields("amount-" ~ loop.index, item) }}
+              <label for="amount-{{ fields.index }}">Amount of {{ item.name }} (leave empty to clear)</label>
+              {{ amount_fields("amount-" ~ fields.index, item) }}
               <button type="submit">Save amount</button>
             </form>
           </details>
@@ -55,5 +58,5 @@
     </ul>
   {% else %}
     <p>Nothing to cook with? Let's fix that. Add the ingredients you have at home above.</p>
-  {% endif %}
+  {% endfor %}
 {% endblock %}

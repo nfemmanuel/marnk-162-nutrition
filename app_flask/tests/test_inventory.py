@@ -5,11 +5,15 @@ through the real routes. Ana is logged in; Ben is a second user.
 Run from the repo root:  python -m unittest discover -s app_flask/tests -t .
 """
 
+import re
 import unittest
+from html import unescape
 
 from app_flask.nutrition import create_app
 from app_flask.nutrition.db import db
+from app_flask.nutrition.ingredient_service import CATEGORIES, ingredient_categories
 from app_flask.nutrition.inventory_service import add_inventory_item, list_inventory_items
+from app_flask.nutrition.models import Ingredient
 from app_flask.nutrition.user_service import create_user
 from app_flask.tests.test_cook import add_recipe
 
@@ -54,6 +58,39 @@ class InventoryPageTest(unittest.TestCase):
         text = page.get_data(as_text=True)
         self.assertLess(text.index("eggs"), text.index("rice"))
 
+    def test_groups_follow_picker_and_keep_amount_fields_unique(self):
+        """Use the seeded catalogue so the picker and kitchen cannot drift apart."""
+        result = self.app.test_cli_runner().invoke(args=["seed-ingredients"])
+        self.assertEqual(result.exit_code, 0, result.output)
+        categories = ingredient_categories()
+        expected = {}
+        for category in CATEGORIES:
+            names = [name for name, value in categories.items() if value == category][:2]
+            expected[category] = names
+            for name in reversed(names):
+                add_inventory_item(self.ana, name)
+        add_inventory_item(self.ana, "mystery item")
+        expected["Other"] = ["mystery item"]
+
+        page = self.client.get("/inventory").get_data(as_text=True)
+        sections = re.split(r"<h3>(.*?)</h3>", page)[1:]
+        self.assertEqual([unescape(title) for title in sections[::2]], list(expected))
+        for section, names in zip(sections[1::2], expected.values()):
+            self.assertEqual(re.findall(r'Amount of (.*?) \(leave empty', section), names)
+        ids = re.findall(r'id="(amount-\d+)"', page)
+        self.assertEqual(len(set(ids)), sum(map(len, expected.values())))
+        self.assertEqual(ids, re.findall(r'for="(amount-\d+)"', page))
+
+    def test_only_other_for_unmatched_and_uncategorized_items(self):
+        db.session.add(Ingredient(name="rice", category=None))
+        add_inventory_item(self.ana, "rice")
+        add_inventory_item(self.ana, "mystery item")
+
+        page = self.client.get("/inventory").get_data(as_text=True)
+        self.assertEqual(re.findall(r"<h3>(.*?)</h3>", page), ["Other"])
+        section = page.split("<h3>Other</h3>")[1]
+        self.assertLess(section.index("mystery item"), section.index("rice"))
+
     def test_page_does_not_show_another_users_ingredients(self):
         """What Ben has in his kitchen never appears on Ana's page."""
         add_inventory_item(self.ben, "saffron")
@@ -67,6 +104,7 @@ class InventoryPageTest(unittest.TestCase):
         page = self.client.get("/inventory")
 
         self.assertIn(b"Nothing to cook with?", page.data)
+        self.assertNotIn(b"<h3>", page.data)
 
     def test_find_recipes_link(self):
         """Find recipes opens the search that uses the logged-in user's kitchen."""
