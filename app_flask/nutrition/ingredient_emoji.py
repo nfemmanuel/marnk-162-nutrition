@@ -3,6 +3,7 @@
 from unicodedata import lookup
 
 from .matching import clean, singular
+from .reading import key as ingredient_key
 
 # Single-character emoji in Unicode 16's food, drink and animal subgroups.
 # A Unicode name can exist for an unrelated symbol such as LEG.
@@ -42,7 +43,12 @@ _CATEGORY_EMOJIS = {
     "Spices & sauces": lookup("SALT SHAKER"),
 }
 
-_NAME_EXCEPTIONS = {"egg plants": "AUBERGINE", "cooking wine": "WINE GLASS"}
+_NAME_EXCEPTIONS = {
+    "chicken wing": "CHICKEN",
+    "cooking wine": "WINE GLASS",
+    "egg plant": "AUBERGINE",
+    "peanut butter": "PEANUTS",
+}
 
 
 def _name_variants(name):
@@ -60,8 +66,9 @@ def _name_variants(name):
 def choose_emoji(name, category):
     """Try the whole ingredient, then its words from right to left."""
     name = clean(name)
-    if name in _NAME_EXCEPTIONS:
-        return lookup(_NAME_EXCEPTIONS[name])
+    exception = _NAME_EXCEPTIONS.get(ingredient_key(name))
+    if exception is not None:
+        return lookup(exception)
 
     for part in (name, *reversed(name.split())):
         for candidate in _name_variants(part):

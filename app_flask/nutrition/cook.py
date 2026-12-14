@@ -50,7 +50,7 @@ def render_cook_page(
         saved_ids=saved_ids,
         from_inventory=from_inventory,
         ingredient_options=ingredient_options,
-        emojis=ingredient_emojis(),
+        emojis=ingredient_emojis(have),
         categories=CATEGORIES,
         picked=picked,
         have=have,

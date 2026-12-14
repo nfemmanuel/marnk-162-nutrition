@@ -26,5 +26,5 @@ def detail(recipe_id):
         saved_ids = saved_recipe_ids(current_user.id)
     return render_template(
         "recipe.html", recipe=recipe, missing=missing, saved_ids=saved_ids,
-        emojis=ingredient_emojis(),
+        emojis=ingredient_emojis(ingredient.name for ingredient in recipe.ingredients),
     )
