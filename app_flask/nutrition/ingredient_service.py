@@ -1,45 +1,46 @@
 """Read the ingredient catalogue shared by the recipe search and My Kitchen."""
 
 from .db import db
+from .matching import clean
 from .models import Ingredient
+from .reading import key as ingredient_key
 
-INGREDIENT_CATEGORIES = (
-    "Spices",
-    "Meat",
-    "Dairy",
-    "Fruits",
-    "Vegetables",
-    "Fish",
-    "Grains",
-    "Legumes",
-    "Fats, nuts, and seeds",
-    "Other",
+
+CATEGORIES = (
+    "Vegetables", "Fruit", "Meat & fish", "Dairy & eggs",
+    "Grains & pasta", "Pantry & baking", "Spices & sauces",
 )
 
 
-def list_ingredient_names():
-    """Return ingredient names in alphabetical order."""
-    return db.session.scalars(db.select(Ingredient.name).order_by(Ingredient.name)).all()
+def ingredient_categories():
+    """Map each catalogue name to its category in alphabetical name order."""
+    query = db.select(Ingredient.name, Ingredient.category).order_by(Ingredient.name)
+    return dict(db.session.execute(query).all())
 
 
-def group_inventory_items(names):
-    """Group inventory names by catalogue category, sorting each group by name."""
-    if not names:
-        return []
+def group_inventory_items(items, categories):
+    """Keep the kitchen's alphabetical order within each nonempty picker category."""
+    groups = {category: [] for category in (*CATEGORIES, "Other")}
+    for item in items:
+        category = categories.get(item.name)
+        groups.get(category, groups["Other"]).append(item)
+    return {category: rows for category, rows in groups.items() if rows}
 
-    query = db.select(Ingredient.name, Ingredient.category).where(
-        Ingredient.name.in_(names)
+
+def ingredient_emojis(names):
+    """Return stored emojis, including singular or plural variants in names."""
+    query = (
+        db.select(Ingredient.name, Ingredient.emoji)
+        .where(Ingredient.emoji.is_not(None))
+        .order_by(Ingredient.name)
     )
-    categories_by_name = dict(db.session.execute(query).all())
-    grouped = {}
+    emojis = dict(db.session.execute(query).all())
+    by_ingredient_key = {ingredient_key(name): emoji for name, emoji in emojis.items()}
     for name in names:
-        category = categories_by_name.get(name)
-        if category not in INGREDIENT_CATEGORIES:
-            category = "Other"
-        grouped.setdefault(category, []).append(name)
-
-    return [
-        {"category": category, "items": sorted(grouped[category])}
-        for category in INGREDIENT_CATEGORIES
-        if category in grouped
-    ]
+        name = clean(name)
+        if name in emojis:
+            continue
+        emoji = by_ingredient_key.get(ingredient_key(name))
+        if emoji is not None:
+            emojis[name] = emoji
+    return emojis

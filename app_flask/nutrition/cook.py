@@ -7,9 +7,9 @@ from flask import Blueprint, render_template, request
 from flask_login import current_user, login_required
 
 from .inventory_service import list_inventory_items
-from .ingredient_service import list_ingredient_names
+from .ingredient_service import CATEGORIES, ingredient_categories, ingredient_emojis
 from .matching import match_recipes
-from .reading import read
+from .reading import read, read_keeping_catalogue
 from .saved_service import saved_recipe_ids
 
 cook_bp = Blueprint("cook", __name__)
@@ -50,6 +50,8 @@ def render_cook_page(
         saved_ids=saved_ids,
         from_inventory=from_inventory,
         ingredient_options=ingredient_options,
+        emojis=ingredient_emojis(have),
+        categories=CATEGORIES,
         picked=picked,
         have=have,
         unknown=unknown,
@@ -59,7 +61,7 @@ def render_cook_page(
 @cook_bp.route("/cook")
 def cook():
     """Search for recipes using the visitor's typed and selected ingredients."""
-    ingredient_options = list_ingredient_names()
+    ingredient_options = ingredient_categories()
     picked = set(ingredient_options).intersection(request.args.getlist("picked"))
     text = request.args.get("ingredients", "")
     results = None
@@ -94,11 +96,14 @@ def cook():
 @login_required
 def cook_from_inventory():
     """Find matches using the ingredients saved by the logged-in user."""
-    have = list_inventory_items(current_user.id)
+    stored = list_inventory_items(current_user.id)
+    # NUT-64: match with the names we can read and report items we can't
+    have, unknown = read_keeping_catalogue(stored)
     return render_cook_page(
-        list_ingredient_names(),
-        text=", ".join(have),
-        results=match_recipes(have) if have else None,
+        ingredient_categories(),
+        text=", ".join(stored),
+        results=match_recipes(have) if stored else None,
         from_inventory=True,
         have=have,
+        unknown=unknown,
     )

@@ -12,8 +12,9 @@ from pathlib import Path
 
 import click
 
-from .db import add_missing_columns, db
-from .ingredient_service import INGREDIENT_CATEGORIES
+from .db import db
+from .ingredient_emoji import choose_emoji
+from .ingredient_service import CATEGORIES
 from .models import Food, Ingredient, RecipeIngredient
 
 DATA_FOLDER = Path(__file__).resolve().parent / "data"
@@ -40,7 +41,7 @@ def load_macros(food_rows, ingredient_rows):
     """Replace the foods and ingredients tables with these rows.
 
     It all happens in one transaction, so a bad row leaves the tables as they were.
-    Raises ValueError for a bad number or an fdc_id that isn't in the food rows.
+    Raises ValueError for a bad number, unknown food ID or invalid category.
     """
     try:
         # Ingredients first: they point to foods
@@ -66,14 +67,14 @@ def load_macros(food_rows, ingredient_rows):
                 raise ValueError(
                     f"{row['name']} points to fdc_id {fdc_id}, which isn't in foods.csv"
                 )
-            category = row.get("category", "").strip() or None
-            if category is not None and category not in INGREDIENT_CATEGORIES:
-                raise ValueError(
-                    f"{row['name']} has an unknown category {category!r}"
-                )
-            db.session.add(
-                Ingredient(name=row["name"].lower(), fdc_id=fdc_id, category=category)
-            )
+            category = row.get("category")
+            if category not in CATEGORIES:
+                raise ValueError(f"Invalid category for {row['name']}: {category}")
+            name = row["name"].lower()
+            db.session.add(Ingredient(
+                name=name, fdc_id=fdc_id, category=category,
+                emoji=choose_emoji(name, category),
+            ))
         db.session.commit()
     except Exception:
         db.session.rollback()
@@ -91,9 +92,8 @@ def names_without_macros():
 
 @click.command("seed-ingredients")
 def seed_ingredients_command():
-    """Load the USDA calories and macros in data/ into the database."""
+    """Load USDA nutrition data, ingredient categories and emojis."""
     db.create_all()
-    add_missing_columns()
     foods = read_csv("foods.csv")
     ingredients = read_csv("ingredients.csv")
     try:

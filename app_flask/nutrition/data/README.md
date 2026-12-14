@@ -5,9 +5,7 @@ Calories, protein, carbs and fat per 100 g for every ingredient in the starter r
 | File | One row per | Columns |
 | --- | --- | --- |
 | `foods.csv` | USDA food | `fdc_id`, USDA's `description`, then `calories` (kcal), `protein`, `carbs` and `fat` (g) per 100 g |
-| `ingredients.csv` | ingredient name, in lowercase, as recipes use it | `name`, the `fdc_id` of the USDA food it means, `note` on choices, and `category` for the picker and My Kitchen |
-
-Ingredient categories use this picker order: Spices, Meat, Dairy, Fruits, Vegetables, Fish, Grains, Legumes, Fats, nuts, and seeds, then Other. Unmatched My Kitchen names appear under Other.
+| `ingredients.csv` | ingredient name, in lowercase, as recipes use it | `name`, the `fdc_id` of the USDA food it means, its picker `category`, and a `note` on choices (not loaded) |
 
 Several names share one food (`onion`, `onions`, `red onions`), so its numbers are stored once.
 
@@ -18,6 +16,17 @@ flask --app app_flask.nutrition seed-ingredients
 ```
 
 A second run replaces the rows with whatever the files hold now. If a row has a bad number, or an `fdc_id` in `ingredients.csv` isn't in `foods.csv`, the command stops and changes nothing. It also lists any recipe ingredient name that isn't in `ingredients.csv` yet. TheMealDB adds recipes over time, so a later import can bring new names to add here.
+
+## Ingredient emojis (NUT-69)
+
+After upgrading an existing database, run `init-db` and then `seed-ingredients` to fill the new `emoji` column. The seed command uses Unicode names, checking the whole ingredient first and then its words from right to left. It accepts food, drink and animal emoji from the [Unicode 16 emoji data](https://www.unicode.org/Public/emoji/16.0/emoji-test.txt). If it finds no match, it uses the ingredient's category.
+
+- `egg plants` uses AUBERGINE because the separate word `egg` would match EGG.
+- `cooking wine` uses WINE GLASS because `cooking` would match COOKING (a frying pan).
+- `peanut butter` uses PEANUTS because BUTTER suggests dairy.
+- `chicken wings` uses CHICKEN because WING depicts a feathered wing.
+
+Pages reuse the stored emoji for singular and plural forms, such as `carrot` and `carrots`. Names with no catalogue match display on their own.
 
 ## Source
 

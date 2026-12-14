@@ -12,6 +12,16 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from .db import db
 
 
+def format_amount(quantity, unit):
+    """Return an amount as text, like "6 pcs" or "0.5 kg", or "" when there is none."""
+    if quantity is None:
+        return ""
+    if unit == "cups" and quantity == 1:
+        unit = "cup"
+    # %g drops a useless ".0", so 6.0 shows as "6"
+    return f"{quantity:g} {unit}"
+
+
 class User(UserMixin, db.Model):
     __tablename__ = "users"
 
@@ -45,8 +55,6 @@ class Recipe(db.Model):
     source = db.Column(db.String(40), nullable=False)
     source_id = db.Column(db.String(40), nullable=False)
     source_url = db.Column(db.String(255), nullable=False)
-    image_url = db.Column(db.String(500))
-    source_link = db.Column(db.String(500))
     __table_args__ = (db.UniqueConstraint("source", "source_id"),)
     ingredients = db.relationship(
         "RecipeIngredient", backref="recipe", cascade="all, delete-orphan"
@@ -108,7 +116,8 @@ class Ingredient(db.Model):
 
     name = db.Column(db.String(120), primary_key=True)
     fdc_id = db.Column(db.Integer, db.ForeignKey("foods.fdc_id"))
-    category = db.Column(db.String(40))
+    category = db.Column(db.String(32))
+    emoji = db.Column(db.String(8))
 
 
 class SavedRecipe(db.Model):
@@ -131,10 +140,41 @@ class InventoryItem(db.Model):
     """A free-form ingredient in a user's kitchen inventory.
 
     The two-column key lets different users save the same ingredient
-    while keeping each user's list unique.
+    while keeping each user's list unique. The amount is optional (NUT-73):
+    "6 pcs" is quantity 6 and unit "pcs", and an item with no amount has
+    both left empty.
     """
 
     __tablename__ = "inventory_items"
 
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), primary_key=True)
     name = db.Column(db.String(120), primary_key=True)
+    quantity = db.Column(db.Float)
+    unit = db.Column(db.String(10))
+
+    def amount(self):
+        """Return the amount as text, like "6 pcs", or "" when there is none."""
+        return format_amount(self.quantity, self.unit)
+
+
+class ShoppingItem(db.Model):
+    """An ingredient on a user's to-buy list (NUT-74).
+
+    Like saved_recipes, the pair (user, name) is the primary key, so the
+    database itself keeps one copy of each name per user. The amount is
+    optional and works like the one in My Kitchen.
+    """
+
+    __tablename__ = "shopping_items"
+
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), primary_key=True)
+    name = db.Column(db.String(120), primary_key=True)
+    quantity = db.Column(db.Float)
+    unit = db.Column(db.String(10))
+    created_at = db.Column(
+        db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
+
+    def amount(self):
+        """Return the amount as text, like "1.2 kg", or "" when there is none."""
+        return format_amount(self.quantity, self.unit)

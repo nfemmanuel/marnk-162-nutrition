@@ -1,6 +1,23 @@
-# marnk-162-nutrition
+# nut.
 
-CS162 Group 4's nutrition app (working name). It helps people work out what they can cook from what they already have, plus one or two extra ingredients. It's a Flask app with Jinja pages and a SQLite database.
+nut. finds recipes you can cook from what's already in your kitchen. Type or pick the ingredients you have. nut. reads typos and other names for the same food, then shows the closest recipes, with what each one is missing and the full steps. My Kitchen keeps what you have, and you can save recipes to come back to.
+
+**Live demo:** https://muya123.pythonanywhere.com/
+
+Built by team MARNK (Mark Kamuya, Alex Korablev, Ransith Weerasinghe, NF, Karolina Kędzia) for CS162 at Minerva University, Fall 2026. It's a Flask app with Jinja pages and a SQLite database.
+
+## Get the code
+
+```bash
+git clone https://github.com/nfemmanuel/nut.git
+cd nut
+```
+
+Already cloned under the old name (`marnk-162-nutrition`)? Point it at the renamed repo:
+
+```bash
+git remote set-url origin https://github.com/nfemmanuel/nut.git
+```
 
 ## Run it locally
 
@@ -32,7 +49,7 @@ flask --app nutrition seed-ingredients
 flask --app nutrition run
 ```
 
-Then open http://127.0.0.1:5000. `init-db` creates the database in `app_flask/instance/` (git ignores it) and adds missing tables or recipe metadata columns, so it's safe to run again. `seed-recipes` downloads the 40 starter recipes from TheMealDB (internet needed, no API key), updates existing recipes' photos and source links, and adds new recipes; `seed-ingredients` loads their calories and macros from `nutrition/data/`. Both are safe to run again.
+Then open http://127.0.0.1:5000. `init-db` creates the database in `app_flask/instance/` (git ignores it) and only adds missing tables, so it's safe to run again. `seed-recipes` downloads the 40 starter recipes from TheMealDB (internet needed, no API key) and skips ones already stored; `seed-ingredients` loads their calories and macros from `nutrition/data/`. Both are safe to run again.
 
 ## Run the tests
 
@@ -64,17 +81,13 @@ https://muya123.pythonanywhere.com/register
 The live deployment has been verified with all 40 starter recipes and their
 ingredient data loaded.
 
-After deploying recipe photos and source links, run `seed-recipes` once to
-populate this metadata for recipes already in the database. `init-db` adds the
-new nullable columns without deleting existing recipe data.
-
 In the PythonAnywhere WSGI file, set `os.environ["NUTRITION_ENV"] = "production"`
 before creating the Flask app. Keep `SECRET_KEY` in the host configuration
 outside the repository. Production startup requires a non-development key and
 the session cookie uses HTTPS. The local Docker and Python commands above use
 the development settings.
 
-To redeploy the latest `main`, open a PythonAnywhere Bash console and run:
+To redeploy the latest `main`, open a PythonAnywhere Bash console and run. The folder on PythonAnywhere keeps its original name, `marnk-162-nutrition`. After the repo rename, run `git remote set-url origin https://github.com/nfemmanuel/nut.git` there once (the old URL redirects, so a pull works either way):
 
 ```bash
 cd /home/muya123/marnk-162-nutrition
@@ -89,6 +102,10 @@ flask --app nutrition seed-ingredients
 ```
 
 Then reload `muya123.pythonanywhere.com` from the PythonAnywhere **Web** page.
+`init-db` also adds columns that newer code needs to tables that already
+exist (listed in `NEW_COLUMNS` in `db.py`), so an older database keeps its
+data. For example, NUT-73 adds `quantity` and `unit` to `inventory_items`;
+items saved before it simply have no amount.
 The deployment costs $0 on the free tier. Its SQLite database persists across
 application reloads and code redeployments, and the free web app must be
 renewed monthly from the PythonAnywhere dashboard.

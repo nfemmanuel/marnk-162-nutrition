@@ -8,3 +8,6 @@ __pycache__/
 
 # SQLite database
 instance/
+
+# macOS folder files
+.DS_Store
