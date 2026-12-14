@@ -27,6 +27,8 @@ class RecipePageTest(unittest.TestCase):
             source="test",
             source_id="chicken-rice",
             source_url="",
+            image_url="https://example.com/chicken-rice.jpg",
+            source_link="https://example.com/chicken-rice",
         )
         self.recipe.ingredients.extend(
             [
@@ -57,6 +59,15 @@ class RecipePageTest(unittest.TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertIn(b"200 g Chicken", page.data)
         self.assertIn(b"1 cup Rice", page.data)
+        self.assertIn(
+            b'<img class="recipe-image" src="https://example.com/chicken-rice.jpg" '
+            b'alt="Chicken Rice" loading="lazy">',
+            page.data,
+        )
+        self.assertIn(
+            b'Source: <a href="https://example.com/chicken-rice">Original recipe</a>',
+            page.data,
+        )
         self.assertNotIn(b"ingredient-status", page.data)
         self.assertLess(page.data.index(b"Cook the rice."), page.data.index(b"Add the chicken."))
 
@@ -134,10 +145,29 @@ class RecipePageTest(unittest.TestCase):
 
         self.assertIn(b"Instructions are not available for this recipe yet.", page.data)
 
+    def test_recipe_without_original_source_links_to_the_mealdb_page(self):
+        recipe = Recipe(
+            name="Recipe without a source",
+            source="TheMealDB",
+            source_id="52795",
+            source_url="https://www.themealdb.com/api/json/v1/1/lookup.php?i=52795",
+            source_link=None,
+        )
+        db.session.add(recipe)
+        db.session.commit()
+
+        page = self.client.get(f"/recipes/{recipe.id}")
+
+        self.assertIn(
+            b'Source: <a href="https://www.themealdb.com/meal/52795">TheMealDB</a>',
+            page.data,
+        )
+
     def test_cook_results_link_to_recipe_page(self):
         page = self.client.get("/cook", query_string={"ingredients": "rice"})
 
         self.assertEqual(page.status_code, 200)
+        self.assertIn(b'class="recipe-thumbnail"', page.data)
         self.assertIn(
             f'href="/recipes/{self.recipe.id}?ingredients=rice"'.encode(),
             page.data,
@@ -153,6 +183,7 @@ class RecipePageTest(unittest.TestCase):
 
         page = self.client.get("/saved")
 
+        self.assertIn(b'class="recipe-thumbnail"', page.data)
         self.assertIn(
             f'href="/recipes/{self.recipe.id}"'.encode(),
             page.data,

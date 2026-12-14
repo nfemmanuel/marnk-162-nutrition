@@ -51,6 +51,9 @@
       {% for result in results %}
         {% set recipe = result.recipe %}
         <article>
+          {% if recipe.image_url %}
+            <img class="recipe-thumbnail" src="{{ recipe.image_url }}" alt="" loading="lazy">
+          {% endif %}
           <h3><a href="{{ url_for('recipes.detail', recipe_id=recipe.id, ingredients=have) }}">{{ recipe.name }}</a></h3>
           {% if result.missing %}
             <p class="still-needed">Still needed: {{ result.missing | join(", ") }}</p>

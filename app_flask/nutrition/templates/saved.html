@@ -8,6 +8,9 @@
     <ul class="recipes">
       {% for recipe in recipes %}
         <li>
+          {% if recipe.image_url %}
+            <img class="recipe-thumbnail" src="{{ recipe.image_url }}" alt="" loading="lazy">
+          {% endif %}
           <p><a href="{{ url_for('recipes.detail', recipe_id=recipe.id) }}">{{ recipe.name }}</a></p>
           <details>
             <summary>Ingredients</summary>
