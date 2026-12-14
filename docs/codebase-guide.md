@@ -115,7 +115,7 @@ Routes call service modules and never write queries themselves. The home route h
 - Two names that point to the same USDA food cover each other, such as "onion" and "red onions".
 - Results include the missing ingredients, with the fewest missing first, then the most used, then by recipe name. An empty list returns nothing.
 
-`missing_ingredients(recipe, have)` uses the same rules for one recipe and returns the names it still needs. The recipe page and the to-buy list use it with the names in the user's kitchen (NUT-74).
+`missing_ingredients(recipe, have)` uses the same rules for one recipe and returns the names it still needs. Ingredient marks use the search terms when available, otherwise the signed-in user’s normalized kitchen (NUT-68). The to-buy button always lists what is missing from that kitchen (NUT-74).
 
 Repeated ingredient lines in one recipe are summed in the first line's unit. An unknown or incompatible amount leaves the total blank. Adding the recipe again skips items already on the list. Marking an item Bought combines weights (g, kg), volumes (ml, l, cups at 240 ml each) or piece counts within each group. If the amounts cannot be combined, the existing kitchen amount stays unchanged.
 
