@@ -13,6 +13,7 @@ from pathlib import Path
 import click
 
 from .db import db
+from .ingredient_emoji import choose_emoji
 from .ingredient_service import CATEGORIES
 from .models import Food, Ingredient, RecipeIngredient
 
@@ -69,8 +70,10 @@ def load_macros(food_rows, ingredient_rows):
             category = row.get("category")
             if category not in CATEGORIES:
                 raise ValueError(f"Invalid category for {row['name']}: {category}")
+            name = row["name"].lower()
             db.session.add(Ingredient(
-                name=row["name"].lower(), fdc_id=fdc_id, category=category
+                name=name, fdc_id=fdc_id, category=category,
+                emoji=choose_emoji(name, category),
             ))
         db.session.commit()
     except Exception:
@@ -89,7 +92,7 @@ def names_without_macros():
 
 @click.command("seed-ingredients")
 def seed_ingredients_command():
-    """Load USDA nutrition data and ingredient categories into the database."""
+    """Load USDA nutrition data, ingredient categories and emojis."""
     db.create_all()
     foods = read_csv("foods.csv")
     ingredients = read_csv("ingredients.csv")

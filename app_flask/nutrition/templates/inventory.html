@@ -3,6 +3,7 @@
 {% block title %}My kitchen{% endblock %}
 
 {% from "_amount_fields.html" import amount_fields with context %}
+{% from "_ingredient_label.html" import ingredient_label %}
 
 {% block content %}
   <h2>My kitchen</h2>
@@ -32,7 +33,7 @@
       {% for item in items %}
         <li>
           <span class="item-name">
-            {{ item.name }}{% if item.quantity is not none %} · <span class="amount">{{ item.amount() }}</span>{% endif %}
+            {{ ingredient_label(item.name, emojis) }}{% if item.quantity is not none %} · <span class="amount">{{ item.amount() }}</span>{% endif %}
           </span>
           <details class="edit-amount">
             <summary>Amount</summary>
