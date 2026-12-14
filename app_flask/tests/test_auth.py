@@ -33,6 +33,40 @@ class AuthTest(unittest.TestCase):
         db.engine.dispose()
         self.app_context.pop()
 
+    def test_guest_can_read_privacy_policy_from_login(self):
+        """Visitors can check storage and external requests before signing in."""
+        login_page = self.client.get("/login")
+        self.assertIn(b'href="/privacy">Privacy policy</a>', login_page.data)
+
+        policy = self.client.get("/privacy")
+        self.assertEqual(policy.status_code, 200)
+        self.assertIn(b"<h2>Privacy policy</h2>", policy.data)
+        self.assertIn(b"web host's access logs", policy.data)
+        for provider in (b"TheMealDB", b"jsDelivr", b"Google Fonts"):
+            self.assertIn(provider, policy.data)
+
+    def test_privacy_note_before_registering_and_on_account(self):
+        """Show the shared notice before submission and beside account controls."""
+        register_page = self.client.get("/register")
+        link = b'href="/privacy">Privacy policy</a>'
+        self.assertLess(register_page.data.index(link), register_page.data.index(b'type="submit"'))
+
+        create_user("ana@example.com", "secret123")
+        self.client.post("/login", data={"email": "ana@example.com", "password": "secret123"})
+        account_page = self.client.get("/account")
+
+        for page in (register_page, account_page):
+            with self.subTest(page=page.request.path):
+                self.assertEqual(page.status_code, 200)
+                self.assertIn(b"We store your email and a password hash for sign-in", page.data)
+                self.assertIn(b"anyone with your search link can see what you typed", page.data)
+                self.assertIn(b"saved recipes, My Kitchen and To buy lists", page.data)
+                self.assertIn(link, page.data)
+
+        self.assertIn(b'href="/account/delete"', account_page.data)
+        self.assertIn(b"Delete my account", self.client.get("/privacy").data)
+        self.assertEqual(self.client.get("/account/delete").status_code, 200)
+
     def test_register(self):
         registration_response = self.client.post(
             "/register",

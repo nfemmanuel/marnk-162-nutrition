@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Privacy policy{% endblock %}
+
+{% block content %}
+<main>
+  <h2>Privacy policy</h2>
+  <p>You can search for recipes as a guest. An account lets you keep recipes and ingredients for your next visit.</p>
+
+  <h3>What we keep</h3>
+  <ul>
+    <li><strong>Account.</strong> We keep your email address in lowercase and use it to sign you in.
+      We store a salted password hash so we can check your password without keeping the password itself.
+      An account ID connects you to your lists. We also record when you registered, though no current feature uses that date.</li>
+    <li><strong>Saved recipes.</strong> We keep a bookmark linking your account to each recipe you save.
+      We record when you saved it so you can see your newest saves first.</li>
+    <li><strong>My Kitchen and To buy.</strong> We save ingredient names and any amounts and units you enter
+      so you can return to your lists. We also record when you add an item to To buy.</li>
+  </ul>
+
+  <h3>When you search</h3>
+  <p>We match the ingredients you type or select against recipes in our own database.
+    We don't keep a search history in your account. When you submit the search form, ingredients appear in the results page address,
+    so anyone you share that link with can see them. The address can also appear in your browser history and in the web host's access logs.</p>
+
+  <h3>Cookies and outside services</h3>
+  <p>We use a session cookie to keep you signed in, protect form submissions and show short messages.
+    For example, the confirmation when you remove a kitchen ingredient includes its name.
+    The cookie is signed, and anyone with a copy can read its contents.</p>
+  <p>When we load the starter recipes, our server sends preset search terms to TheMealDB.
+    Your searches and kitchen list stay out of those requests. We use a local copy of USDA nutrition data
+    and make no requests to Open Food Facts. Your browser requests styles from jsDelivr and fonts from Google Fonts.
+    These services receive your IP address when your browser contacts them.</p>
+
+  <h3>How long we keep your data</h3>
+  <p>Your account and lists stay in the app when you log out. They have no automatic expiry.
+    You can remove a bookmark in <a href="{{ url_for('saved.saved_list') }}">Saved recipes</a>
+    or an ingredient in <a href="{{ url_for('inventory.inventory_list') }}">My Kitchen</a>
+    or <a href="{{ url_for('shopping.to_buy_list') }}">To buy</a>.
+    Removing a bookmark leaves the recipe available to everyone.</p>
+  <p>To remove your whole account, open <a href="{{ url_for('auth.account') }}">Account</a>,
+    choose <strong>Delete my account</strong> and confirm with your password.
+    This removes your account, bookmarks, My Kitchen and To buy lists from the app's database.</p>
+</main>
+{% endblock %}
