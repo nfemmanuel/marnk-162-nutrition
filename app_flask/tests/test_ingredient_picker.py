@@ -1,10 +1,12 @@
 """Exercise ingredient suggestions and selections through the forms' endpoints."""
 
 import unittest
+from html import escape
 from unittest.mock import patch
 
 from app_flask.nutrition import create_app
 from app_flask.nutrition.db import db
+from app_flask.nutrition.ingredient_service import CATEGORIES
 from app_flask.nutrition.inventory_service import list_inventory_items
 from app_flask.nutrition.models import Food, Ingredient
 from app_flask.nutrition.user_service import create_user
@@ -29,7 +31,8 @@ class IngredientPickerTest(unittest.TestCase):
                 db.session.add(
                     Food(fdc_id=fdc_id, description=name, calories=0, protein=0, carbs=0, fat=0)
                 )
-                db.session.add(Ingredient(name=name, fdc_id=fdc_id))
+                category = "Meat & fish" if name == "chicken" else "Grains & pasta"
+                db.session.add(Ingredient(name=name, fdc_id=fdc_id, category=category))
             add_recipe("Chicken Rice", ["chicken", "rice"])
         self.client = self.app.test_client()
 
@@ -50,6 +53,15 @@ class IngredientPickerTest(unittest.TestCase):
         self.assertIn(b"Added 1 ingredient.", response.data)
         with self.app.app_context():
             self.assertEqual(list_inventory_items(user_id), ["chicken"])
+
+    def test_picker_has_all_categories_and_one_checkbox_per_name(self):
+        """Filtering reuses the same checkboxes across tabs."""
+        html = self.client.get("/cook").get_data(as_text=True)
+        for category in ("All",) + CATEGORIES:
+            self.assertIn(f'>{escape(category)}</label>', html)
+        self.assertIn('data-category="Meat &amp; fish"', html)
+        self.assertIn('data-category="Grains &amp; pasta"', html)
+        self.assertEqual(html.count('name="picked"'), 2)
 
     def test_cook_matches_and_keeps_multiple_picks_without_typed_text(self):
         page = self.client.get("/cook")
