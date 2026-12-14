@@ -1,20 +1,20 @@
 # Usability tests
 
-Ticket NUT-52. Everything for the usability sessions in NUT-33 (10 sessions across the MVPs) in one place.
+Ticket NUT-52. This folder collects the eight human sessions documented for NUT-33. The [usability summary](summary.md) links the session notes, the changes they informed, and the MVP 3 deployment checks.
 
 ## What is here
 
 - [test-script.md](test-script.md): what to say and do in a 15 to 20 minute session on the live app.
 - [template.md](template.md): the write-up to fill in after each session.
-- Write-ups: one file per session, added by the person who ran it.
+- Write-ups: session notes added by the people who ran them.
 
-## Who runs which sessions
+## Who ran the sessions
 
 | Who | Sessions | Ticket |
 |---|---|---|
 | Alex | 2 (MVP 1) | NUT-45 |
-| Mark | 4 | NUT-33 |
-| NF | 4 | NUT-33 |
+| Mark | 2 (live app, revision unrecorded) | NUT-33 |
+| NF | 4 (MVP 2) | NUT-52 |
 
 ## Where write-ups go
 
