@@ -257,6 +257,48 @@ article {
     padding: 0.25rem 0.75rem;
 }
 
+/* Keep native radio keyboard controls and show their labels as tabs. */
+.ingredient-picker {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+}
+
+.ingredient-picker > input {
+    position: absolute;
+    clip-path: inset(50%);
+}
+
+.ingredient-picker > label {
+    display: inline-block;
+    padding: 0.4rem 0.75rem;
+    margin: 0 0 0.4rem;
+    border-radius: 999px;
+    background: var(--nut-card);
+    color: var(--nut-forest);
+    cursor: pointer;
+}
+
+.ingredient-picker > input:checked + label {
+    background: var(--nut-pistachio);
+    font-weight: 700;
+}
+
+.ingredient-picker > input:focus-visible + label {
+    outline: 2px solid var(--nut-forest);
+}
+
+/* Hidden checkboxes stay selected and are submitted with the search. */
+[value="Vegetables"]:checked ~ .ingredient-options label:not([data-category="Vegetables"]),
+[value="Fruit"]:checked ~ .ingredient-options label:not([data-category="Fruit"]),
+[value="Meat & fish"]:checked ~ .ingredient-options label:not([data-category="Meat & fish"]),
+[value="Dairy & eggs"]:checked ~ .ingredient-options label:not([data-category="Dairy & eggs"]),
+[value="Grains & pasta"]:checked ~ .ingredient-options label:not([data-category="Grains & pasta"]),
+[value="Pantry & baking"]:checked ~ .ingredient-options label:not([data-category="Pantry & baking"]),
+[value="Spices & sauces"]:checked ~ .ingredient-options label:not([data-category="Spices & sauces"]) {
+    display: none;
+}
+
 .ingredient-options {
     max-height: 12rem;
     overflow-y: auto;
