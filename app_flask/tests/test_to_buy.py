@@ -95,6 +95,13 @@ class ToBuyTest(unittest.TestCase):
         self.assertIn("Missing from your kitchen: chicken, onion", page)
         self.assertIn(f'action="{self.add_url}"', page)
 
+    def test_direct_visit_with_empty_kitchen_shows_to_buy_without_marks(self):
+        page = self.client.get(self.recipe_url).get_data(as_text=True)
+
+        self.assertNotIn("ingredient-status", page)
+        self.assertIn("Missing from your kitchen: chicken, onion, rice", page)
+        self.assertIn(f'action="{self.add_url}"', page)
+
     def test_search_marks_do_not_change_what_the_kitchen_needs(self):
         """The search covers chicken, but the saved kitchen is empty."""
         page = self.client.get(

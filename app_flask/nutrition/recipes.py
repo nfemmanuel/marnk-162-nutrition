@@ -20,14 +20,18 @@ def detail(recipe_id):
     if recipe is None:
         abort(404)
     missing = None
+    missing_names = None
     saved_ids = set()
     if current_user.is_authenticated:
-        missing = missing_ingredients(recipe, kitchen_names(current_user.id))
+        kitchen = kitchen_names(current_user.id)
+        missing = missing_ingredients(recipe, kitchen)
+        if kitchen:
+            missing_names = missing
         saved_ids = saved_recipe_ids(current_user.id)
     # Search controls the marks. The to-buy action always uses the saved kitchen.
-    missing_names = missing
-    if "ingredients" in request.args:
-        missing_names = missing_ingredients(recipe, request.args.getlist("ingredients"))
+    searched = [name for name in request.args.getlist("ingredients") if name.strip()]
+    if searched:
+        missing_names = missing_ingredients(recipe, searched)
     return render_template(
         "recipe.html",
         recipe=recipe,
