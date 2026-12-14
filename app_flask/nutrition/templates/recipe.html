@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 
+{% from "_ingredient_label.html" import ingredient_label %}
+
 {% block title %}{{ recipe.name }}{% endblock %}
 
 {% block content %}
@@ -13,15 +15,14 @@
     <ul>
       {% for ingredient in recipe.ingredients %}
         <li>
-          {% if missing_names is not none %}
+          {%- if missing_names is not none %}
             {% if ingredient.name|trim|lower in missing_names %}
               <span class="ingredient-status missing"><span aria-hidden="true">✗</span><span class="visually-hidden">missing</span></span>
             {% else %}
               <span class="ingredient-status have"><span aria-hidden="true">✓</span><span class="visually-hidden">have</span></span>
             {% endif %}
-          {% endif %}
-          {{ ingredient.amount }} {{ ingredient.name }}
-        </li>
+          {% endif -%}
+          {{ ingredient.amount }} {{ ingredient_label(ingredient.name, emojis) }}</li>
       {% endfor %}
     </ul>
     {% include "_to_buy_button.html" %}

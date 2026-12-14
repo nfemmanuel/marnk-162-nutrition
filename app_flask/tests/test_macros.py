@@ -6,6 +6,7 @@ Run from the repo root:  python -m unittest discover -s app_flask/tests -t .
 """
 
 import unittest
+from unicodedata import lookup
 
 from app_flask.nutrition import create_app
 from app_flask.nutrition.db import db
@@ -45,6 +46,12 @@ class SeedIngredientsTest(unittest.TestCase):
         self.assertEqual({row["category"] for row in rows}, set(CATEGORIES))
         self.assertEqual(ingredient_categories(), {r["name"]: r["category"] for r in rows})
 
+    def test_every_catalogue_ingredient_has_a_stored_emoji(self):
+        self.assertEqual(self.result.exit_code, 0, self.result.output)
+        self.assertEqual(db.session.get(Ingredient, "farfalle").emoji, lookup("EAR OF RICE"))
+        self.assertEqual(db.session.get(Ingredient, "tomato").emoji, lookup("TOMATO"))
+        self.assertEqual(db.session.query(Ingredient).filter_by(emoji=None).count(), 0)
+
     def test_invalid_category_keeps_existing_data(self):
         """Reject a typo without losing the current catalogue."""
         before = ingredient_categories()
@@ -71,7 +78,7 @@ class SeedIngredientsTest(unittest.TestCase):
         ])
 
     def test_upgrade_existing_ingredients_then_seed(self):
-        """Keep old rows during init-db and populate categories on reseeding."""
+        """Keep old rows during init-db and populate categories and emojis on reseeding."""
         db.session.execute(db.text("DROP TABLE ingredients"))
         db.session.execute(db.text(
             "CREATE TABLE ingredients (name VARCHAR(120) PRIMARY KEY, fdc_id INTEGER)"
@@ -83,10 +90,12 @@ class SeedIngredientsTest(unittest.TestCase):
             result = self.runner.invoke(args=["init-db"])
             self.assertEqual(result.exit_code, 0, result.output)
             self.assertEqual(ingredient_categories(), {"salt": None})
+            self.assertIsNone(db.session.get(Ingredient, "salt").emoji)
 
         result = self.runner.invoke(args=["seed-ingredients"])
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(ingredient_categories()["salt"], "Spices & sauces")
+        self.assertEqual(db.session.get(Ingredient, "salt").emoji, lookup("SALT SHAKER"))
 
     def test_running_it_again_keeps_one_copy(self):
         """A second run replaces the rows instead of adding them twice."""
