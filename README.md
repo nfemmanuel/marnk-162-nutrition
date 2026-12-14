@@ -4,6 +4,12 @@ nut. finds recipes you can cook from what's already in your kitchen. Type or pic
 
 **Live demo:** https://muya123.pythonanywhere.com/
 
+## Demo video
+
+[![nut. demo video: My Kitchen page with the team on the call](docs/demo/thumbnail.jpg)](docs/demo/nut-demo-mvp3.mp4)
+
+An 11-minute walkthrough of MVP 3 by the whole team: how the app changed across the three MVPs, creating an account, finding and saving recipes, My Kitchen and To Buy, the tech stack, and how it's deployed. Click the picture to open the video ([`docs/demo/nut-demo-mvp3.mp4`](docs/demo/nut-demo-mvp3.mp4)).
+
 Built by team MARNK (Mark Kamuya, Alex Korablev, Ransith Weerasinghe, NF, Karolina Kędzia) for CS162 at Minerva University, Fall 2026. It's a Flask app with Jinja pages and a SQLite database.
 
 ## Get the code
