@@ -17,6 +17,15 @@ flask --app app_flask.nutrition seed-ingredients
 
 A second run replaces the rows with whatever the files hold now. If a row has a bad number, or an `fdc_id` in `ingredients.csv` isn't in `foods.csv`, the command stops and changes nothing. It also lists any recipe ingredient name that isn't in `ingredients.csv` yet. TheMealDB adds recipes over time, so a later import can bring new names to add here.
 
+## Ingredient emojis (NUT-69)
+
+After upgrading an existing database, run `init-db` and then `seed-ingredients` to fill the new `emoji` column. The seed command uses Unicode names, checking the whole ingredient first and then its words from right to left. It accepts food, drink and animal emoji from the [Unicode 16 emoji data](https://www.unicode.org/Public/emoji/16.0/emoji-test.txt). If it finds no match, it uses the ingredient's category.
+
+- `egg plants` uses AUBERGINE because the separate word `egg` would match EGG.
+- `cooking wine` uses WINE GLASS because `cooking` would match COOKING (a frying pan).
+
+Pages read the stored emoji. An ingredient outside the catalogue displays its name alone.
+
 ## Source
 
 USDA FoodData Central, SR Legacy (April 2018), public domain. The four values are USDA nutrients 1008 (Energy, kcal), 1003 (Protein), 1005 (Carbohydrate, by difference) and 1004 (Total lipid, fat). Any row can be checked at `https://fdc.nal.usda.gov/food-details/<fdc_id>/nutrients`.

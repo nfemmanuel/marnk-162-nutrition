@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_ingredient_label.html" import ingredient_label %}
 
 {% block title %}{{ recipe.name }}{% endblock %}
 
@@ -12,7 +13,7 @@
     <h3>Ingredients</h3>
     <ul>
       {% for ingredient in recipe.ingredients %}
-        <li>{{ ingredient.amount }} {{ ingredient.name }}</li>
+        <li>{{ ingredient.amount }} {{ ingredient_label(ingredient.name, emojis) }}</li>
       {% endfor %}
     </ul>
     {% include "_to_buy_button.html" %}

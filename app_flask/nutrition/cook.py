@@ -7,7 +7,7 @@ from flask import Blueprint, render_template, request
 from flask_login import current_user, login_required
 
 from .inventory_service import list_inventory_items
-from .ingredient_service import CATEGORIES, ingredient_categories
+from .ingredient_service import CATEGORIES, ingredient_categories, ingredient_emojis
 from .matching import match_recipes
 from .reading import read, read_keeping_catalogue
 from .saved_service import saved_recipe_ids
@@ -50,6 +50,7 @@ def render_cook_page(
         saved_ids=saved_ids,
         from_inventory=from_inventory,
         ingredient_options=ingredient_options,
+        emojis=ingredient_emojis(),
         categories=CATEGORIES,
         picked=picked,
         have=have,
