@@ -1,7 +1,9 @@
 """Read the ingredient catalogue shared by the recipe search and My Kitchen."""
 
 from .db import db
+from .matching import clean
 from .models import Ingredient
+from .reading import key as ingredient_key
 
 
 CATEGORIES = (
@@ -19,3 +21,22 @@ def ingredient_categories():
 def list_ingredient_names():
     """Return ingredient names in alphabetical order."""
     return db.session.scalars(db.select(Ingredient.name).order_by(Ingredient.name)).all()
+
+
+def ingredient_emojis(names):
+    """Return stored emojis, including singular or plural variants in names."""
+    query = (
+        db.select(Ingredient.name, Ingredient.emoji)
+        .where(Ingredient.emoji.is_not(None))
+        .order_by(Ingredient.name)
+    )
+    emojis = dict(db.session.execute(query).all())
+    by_ingredient_key = {ingredient_key(name): emoji for name, emoji in emojis.items()}
+    for name in names:
+        name = clean(name)
+        if name in emojis:
+            continue
+        emoji = by_ingredient_key.get(ingredient_key(name))
+        if emoji is not None:
+            emojis[name] = emoji
+    return emojis
