@@ -11,4 +11,4 @@ Recipe matching checks names only. To Buy uses the saved kitchen even if you sea
 
 Upgrade an existing installation by following the README deployment steps. Run init-db, seed-recipes and seed-ingredients before reloading the app. Keep the existing database.
 
-Verification on 0894c61: 265 tests passed. A fresh Docker Compose start loaded 40 recipes and 318 ingredient names. The home page and an egg search both returned successfully.
+Verification on 6c5dd40: 265 tests passed. A fresh Docker Compose start loaded 40 recipes and 318 ingredient names. The home page and an egg search both returned successfully.

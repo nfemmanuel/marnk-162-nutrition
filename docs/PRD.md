@@ -12,7 +12,7 @@ In [round one interviews](research/interviews/synthesis.md), all five people ask
 
 [MVP 1 testers](research/usability/mvp-1-alex.md) ran into two different dead ends. One found a dish without cooking steps. Another entered several ordinary fridge lists and got no results. MVP 2 added full instructions and closest matches. That left a practical question for MVP 3. Once a cook chooses a near match, how can they tell what to buy?
 
-[P11](research/usability/p11-mk.md) completed the search but found it the least clear task. The [automated MVP 2 walkthrough](research/usability/mvp-2-agent-walkthrough.md) also exposed an egg versus eggplant mismatch and a missing Save action on recipe pages. These findings guided the changes below. We still need to observe people using the new flow.
+[P11](research/usability/p11-mk.md) completed the search but found it the least clear task. [Sessions P12 to P15](research/usability/p12-p15-nf.md) also exposed an egg versus eggplant mismatch and a missing Save action on recipe pages. These findings guided the changes below. We still need to observe people using the new flow.
 
 ## What MVP 3 must do
 
