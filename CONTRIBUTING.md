@@ -7,7 +7,7 @@ This is how we take a piece of work from an idea to merged code. It's short on p
 ## Where things live
 
 - **Jira** has our epics, stories and tasks, and the timeline ([NUT board](https://marnk-162.atlassian.net/jira/software/projects/NUT/boards))
-- **GitHub** has the code and an issue for every ticket that ends in a PR, and this is the part that gets graded ([repo](https://github.com/nfemmanuel/marnk-162-nutrition))
+- **GitHub** has the code and an issue for every ticket that ends in a PR, and this is the part that gets graded ([repo](https://github.com/nfemmanuel/nut))
 - **Confluence** has drafts, research and decisions (Software Development space), and anything finished also goes into the repo's `docs/` folder through a PR, since Confluence isn't graded
 - **Telegram** is for quick questions and updates, and anything we decide there gets written up in Confluence so it doesn't get lost
 

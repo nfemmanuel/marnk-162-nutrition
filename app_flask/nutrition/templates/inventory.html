@@ -2,6 +2,8 @@
 
 {% block title %}My kitchen{% endblock %}
 
+{% from "_amount_fields.html" import amount_fields with context %}
+
 {% block content %}
   <h2>My kitchen</h2>
   <p>What's in your kitchen? Keep it here and find recipes in one click.</p>
@@ -20,17 +22,31 @@
         {% endfor %}
       </datalist>
     {% endif %}
+    <label for="add-quantity">Amount (optional, for one ingredient at a time)</label>
+    {{ amount_fields("add-quantity") }}
     <button type="submit">Add</button>
   </form>
 
   {% if items %}
     <ul class="inventory">
-      {% for name in items %}
+      {% for item in items %}
         <li>
-          {{ name }}
+          <span class="item-name">
+            {{ item.name }}{% if item.quantity is not none %} · <span class="amount">{{ item.amount() }}</span>{% endif %}
+          </span>
+          <details class="edit-amount">
+            <summary>Amount</summary>
+            <form action="{{ url_for('inventory.change_amount') }}" method="post">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="name" value="{{ item.name }}">
+              <label for="amount-{{ loop.index }}">Amount of {{ item.name }} (leave empty to clear)</label>
+              {{ amount_fields("amount-" ~ loop.index, item) }}
+              <button type="submit">Save amount</button>
+            </form>
+          </details>
           <form action="{{ url_for('inventory.remove') }}" method="post">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <input type="hidden" name="name" value="{{ name }}">
+            <input type="hidden" name="name" value="{{ item.name }}">
             <button type="submit">Remove</button>
           </form>
         </li>

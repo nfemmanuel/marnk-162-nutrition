@@ -4,7 +4,7 @@
 - **Interviewer:** Alex Korablev
 - **Participant:** a woman who used to live alone in the US and is now back in Berlin with family. Most answers describe how she shopped and cooked when she lived alone.
 - **Consent:** she was okay with notes and agreed to have the conversation transcribed by an AI agent.
-- **Edits:** names are removed, and one passage with health details (hers and someone she knows) is replaced with a short note in [square brackets]. Everything else is as transcribed, filler words included. Alex keeps the unedited copy.
+- **Edits:** names and family details are removed, and one passage with health details is replaced with [Health details removed.]. One crude word is replaced with "a lot". Everything else is as transcribed, filler words included. Alex keeps the unedited copy.
 
 Summary: [P3 in the interview summaries](../README.md)
 
@@ -12,7 +12,7 @@ Summary: [P3 in the interview summaries](../README.md)
 
 **Q: Tell me a bit about your week. Do you mostly cook, eat out, or order in?**
 
-A: My typical week right now is different from when I lived on my own. I used to live in the States, and now I'm back in Berlin with my family. I'll probably talk about how I used to live, because that's more indicative of my usual habits than how I eat right now. I literally just [laughs] threw a sausage in the microwave. Anyways, I mostly cook. I cook myself. Uh, I order food very rarely, maybe once every few months. I go to restaurants, uh, well, my son and I would go, maybe, like, once a week, once every two weeks. So not super often. That's how it's been for me this past year.
+A: My typical week right now is different from when I lived on my own. I used to live in the States, and now I'm back in Berlin with my family. I'll probably talk about how I used to live, because that's more indicative of my usual habits than how I eat right now. I literally just [laughs] threw a sausage in the microwave. Anyways, I mostly cook. I cook myself. Uh, I order food very rarely, maybe once every few months. I go to restaurants, uh, well, [a family member] and I would go, maybe, like, once a week, once every two weeks. So not super often. That's how it's been for me this past year.
 
 **Q: Who do you live with? Do you share food or cooking?**
 
@@ -44,7 +44,7 @@ A: [beep] The pasta's done. Well, yeah, I kind of, I cook two dishes. Usually I 
 
 **Q: Tell me about the last time. How did it go by day four or five? What made you stop, or keep going?**
 
-A: Usually the food lasted me four days max. Sometimes, if I made a shit ton, then five. Then, of course, the more you make, the less you want to eat it at the end, when it's not super fresh anymore. I usually finish everything, because even if I sometimes don't feel like it, well, I still try to finish it, because for me it's very, uh, I try to be conscious about food waste. Like, I really don't want to throw out food, I don't want anything to go bad, to rot. Well, of course, it does happen sometimes. And I understand that my home cooking is much healthier than if I ordered something from a store, oops, from a store, from some restaurant, like fast food too. That's all much worse than what I cook.
+A: Usually the food lasted me four days max. Sometimes, if I made a lot, then five. Then, of course, the more you make, the less you want to eat it at the end, when it's not super fresh anymore. I usually finish everything, because even if I sometimes don't feel like it, well, I still try to finish it, because for me it's very, uh, I try to be conscious about food waste. Like, I really don't want to throw out food, I don't want anything to go bad, to rot. Well, of course, it does happen sometimes. And I understand that my home cooking is much healthier than if I ordered something from a store, oops, from a store, from some restaurant, like fast food too. That's all much worse than what I cook.
 
 ## The fridge
 
@@ -84,7 +84,7 @@ A: Usually I either make it in the Notes app, or, actually, I go straight to an 
 
 **Q: What's the most annoying part of feeding yourself right now?**
 
-A: It's probably that I've started thinking about calories a lot. [Health details removed. In short: someone she knows had a bad experience with calorie tracking, so she worries that counting calories could become unhealthy for her, and tries to focus on being active instead.] But it's always, of course, get... it's in my mind, in the back of my mind always. So. And it's really annoying, of course, that, uhh, well, thinking, that's planning, it's thinking that, like, I think it'd be great to have an app where your ingredients are already there automatically, and it can automatically pick recipes either from the ingredients you have, to, like, reduce waste, or, well, recipes where you only need to buy a couple of ingredients, not the whole list... the whole list of ingredients. Can't talk. So.
+A: It's probably that I've started thinking about calories a lot. [Health details removed.] But it's always, of course, get... it's in my mind, in the back of my mind always. So. And it's really annoying, of course, that, uhh, well, thinking, that's planning, it's thinking that, like, I think it'd be great to have an app where your ingredients are already there automatically, and it can automatically pick recipes either from the ingredients you have, to, like, reduce waste, or, well, recipes where you only need to buy a couple of ingredients, not the whole list... the whole list of ingredients. Can't talk. So.
 
 **Q: Is there anything I should have asked but didn't?**
 

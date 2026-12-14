@@ -7,7 +7,7 @@ on SQLAlchemy queries and password-storage details.
 import re
 
 from .db import db
-from .models import InventoryItem, SavedRecipe, User
+from .models import InventoryItem, SavedRecipe, ShoppingItem, User
 
 
 # This practical application check requires ``name@domain.suffix`` without spaces.
@@ -53,7 +53,7 @@ def get_user_by_session_id(session_id):
 
 
 def delete_user(user_id):
-    """Delete a user, their saved recipes and their kitchen in one transaction.
+    """Delete a user, their saved recipes, kitchen and to-buy list in one transaction.
 
     Recipes stay, because other users can have them saved too. Return whether
     the user existed.
@@ -66,6 +66,7 @@ def delete_user(user_id):
         # Rows that point to the user go first, so no row points to a missing user
         db.session.execute(db.delete(SavedRecipe).where(SavedRecipe.user_id == user_id))
         db.session.execute(db.delete(InventoryItem).where(InventoryItem.user_id == user_id))
+        db.session.execute(db.delete(ShoppingItem).where(ShoppingItem.user_id == user_id))
         db.session.delete(user)
         db.session.commit()
     except Exception:
