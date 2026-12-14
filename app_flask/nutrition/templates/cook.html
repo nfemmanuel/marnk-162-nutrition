@@ -51,7 +51,7 @@
       {% for result in results %}
         {% set recipe = result.recipe %}
         <article>
-          <h3><a href="{{ url_for('recipes.detail', recipe_id=recipe.id) }}">{{ recipe.name }}</a></h3>
+          <h3><a href="{{ url_for('recipes.detail', recipe_id=recipe.id, ingredients=have) }}">{{ recipe.name }}</a></h3>
           {% if result.missing %}
             <p class="still-needed">Still needed: {{ result.missing | join(", ") }}</p>
           {% else %}

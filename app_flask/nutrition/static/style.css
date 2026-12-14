@@ -125,6 +125,30 @@ header nav button[type="submit"]:hover {
     text-decoration: none;
 }
 
+.ingredient-status {
+    display: inline-block;
+    font-weight: 700;
+    margin-right: 0.4rem;
+}
+
+.ingredient-status.have {
+    color: var(--nut-forest);
+}
+
+.ingredient-status.missing {
+    color: var(--nut-papaya);
+}
+
+.visually-hidden {
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+}
+
 /* The pistachio dot is too light to read as text, so it stays decorative */
 .wordmark-dot {
     color: var(--nut-pistachio-dark);

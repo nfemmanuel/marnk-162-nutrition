@@ -106,7 +106,7 @@ Routes call service modules and never write queries themselves. The home route h
 
 ## Matching rules
 
-`match_recipes(have)` in `matching.py` takes the ingredient names a user has. A recipe qualifies when it uses at least one of them. The five closest matches are returned, ranked by fewest missing, then most used, then recipe name.
+`match_recipes(have)` in `matching.py` takes the ingredient names a user has. A recipe qualifies when it uses at least one of them. The five closest matches are returned, ranked by fewest missing, then most used, then recipe name. `missing_ingredients(recipe, have)` uses the same coverage rules to compare a recipe with an ingredient list.
 
 - Names are compared in lowercase without spaces at either end.
 - Staples such as salt, pepper, water, oil and sugar (the `STAPLES` set, exact names) are never missing and never counted as used.

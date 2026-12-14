@@ -175,6 +175,7 @@ class KitchenReadingTest(unittest.TestCase):
 
         page = self.client.get(f"/recipes/{recipe.id}").get_data(as_text=True)
         self.assertNotIn("Missing from your kitchen", page)
+        self.assertEqual(page.count('class="ingredient-status have"'), 2)
 
         self.client.post(f"/to-buy/recipe/{recipe.id}")
         self.assertEqual(list_shopping_items(self.ana), [])
