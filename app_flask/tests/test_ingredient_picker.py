@@ -76,6 +76,16 @@ class IngredientPickerTest(unittest.TestCase):
         self.assertIn(b'name="picked" value="chicken" checked', response.data)
         self.assertIn(b'name="picked" value="rice" checked', response.data)
 
+    def test_active_category_does_not_limit_recipe_search(self):
+        """Both picks count even when the visible tab contains neither one."""
+        response = self.client.get("/cook", query_string=[
+            ("category", "Fruit"), ("picked", "chicken"), ("picked", "rice")
+        ])
+        self.assertIn(b"We read: chicken, rice", response.data)
+        self.assertIn(b"You have everything.", response.data)
+        self.assertIn(b'name="picked" value="chicken" checked', response.data)
+        self.assertIn(b'name="picked" value="rice" checked', response.data)
+
     def test_cook_combines_typed_and_picked_ingredients(self):
         response = self.client.get(
             "/cook", query_string={"ingredients": "rice", "picked": "chicken"}
