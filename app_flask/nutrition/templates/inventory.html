@@ -23,19 +23,22 @@
     <button type="submit">Add</button>
   </form>
 
-  {% if items %}
-    <ul class="inventory">
-      {% for name in items %}
-        <li>
-          {{ name }}
-          <form action="{{ url_for('inventory.remove') }}" method="post">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <input type="hidden" name="name" value="{{ name }}">
-            <button type="submit">Remove</button>
-          </form>
-        </li>
-      {% endfor %}
-    </ul>
+  {% if groups %}
+    {% for group in groups %}
+      <h3>{{ group["category"] }}</h3>
+      <ul class="inventory">
+        {% for name in group["items"] %}
+          <li>
+            {{ name }}
+            <form action="{{ url_for('inventory.remove') }}" method="post">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="name" value="{{ name }}">
+              <button type="submit">Remove</button>
+            </form>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endfor %}
   {% else %}
     <p>Nothing to cook with? Let's fix that. Add the ingredients you have at home above.</p>
   {% endif %}

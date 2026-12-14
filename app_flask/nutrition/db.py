@@ -15,6 +15,7 @@ db = SQLAlchemy()
 # columns with ALTER TABLE.
 NEW_COLUMNS = {
     "inventory_items": {"quantity": "FLOAT", "unit": "VARCHAR(10)"},  # NUT-73
+    "ingredients": {"category": "VARCHAR(40)"},  # Ingredient picker categories
     "recipes": {
         "image_url": "VARCHAR(500)",
         "source_link": "VARCHAR(500)",

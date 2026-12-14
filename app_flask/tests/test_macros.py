@@ -47,6 +47,26 @@ class SeedIngredientsTest(unittest.TestCase):
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(db.session.query(Food).count(), foods)
 
+    def test_existing_ingredient_table_gets_category_and_catalogue_values(self):
+        """The schema update and ingredient seed work for a pre-category database."""
+        db.session.execute(db.text("DROP TABLE ingredients"))
+        db.session.execute(
+            db.text(
+                "CREATE TABLE ingredients (name VARCHAR(120) PRIMARY KEY, fdc_id INTEGER)"
+            )
+        )
+        db.session.commit()
+
+        migration = self.runner.invoke(args=["init-db"])
+        self.assertEqual(migration.exit_code, 0, migration.output)
+        columns = db.session.execute(db.text("PRAGMA table_info(ingredients)"))
+        self.assertIn("category", {column.name for column in columns})
+
+        result = self.runner.invoke(args=["seed-ingredients"])
+
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertEqual(db.session.get(Ingredient, "rice").category, "Grains")
+
     def test_every_food_an_ingredient_points_to_exists(self):
         """Every fdc_id in ingredients.csv is a row in foods.csv."""
         for ingredient in db.session.query(Ingredient):
@@ -73,6 +93,8 @@ class SeedIngredientsTest(unittest.TestCase):
     def test_spices_have_no_food_and_staples_do(self):
         """Salt is skipped, and rice has USDA's values for raw white rice."""
         self.assertIsNone(db.session.get(Ingredient, "salt").fdc_id)
+        self.assertEqual(db.session.get(Ingredient, "salt").category, "Spices")
+        self.assertEqual(db.session.get(Ingredient, "rice").category, "Grains")
 
         rice = db.session.get(Food, db.session.get(Ingredient, "rice").fdc_id)
         self.assertEqual(rice.calories, 365)

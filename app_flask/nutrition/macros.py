@@ -12,7 +12,8 @@ from pathlib import Path
 
 import click
 
-from .db import db
+from .db import add_missing_columns, db
+from .ingredient_service import INGREDIENT_CATEGORIES
 from .models import Food, Ingredient, RecipeIngredient
 
 DATA_FOLDER = Path(__file__).resolve().parent / "data"
@@ -65,7 +66,14 @@ def load_macros(food_rows, ingredient_rows):
                 raise ValueError(
                     f"{row['name']} points to fdc_id {fdc_id}, which isn't in foods.csv"
                 )
-            db.session.add(Ingredient(name=row["name"].lower(), fdc_id=fdc_id))
+            category = row.get("category", "").strip() or None
+            if category is not None and category not in INGREDIENT_CATEGORIES:
+                raise ValueError(
+                    f"{row['name']} has an unknown category {category!r}"
+                )
+            db.session.add(
+                Ingredient(name=row["name"].lower(), fdc_id=fdc_id, category=category)
+            )
         db.session.commit()
     except Exception:
         db.session.rollback()
@@ -85,6 +93,7 @@ def names_without_macros():
 def seed_ingredients_command():
     """Load the USDA calories and macros in data/ into the database."""
     db.create_all()
+    add_missing_columns()
     foods = read_csv("foods.csv")
     ingredients = read_csv("ingredients.csv")
     try:

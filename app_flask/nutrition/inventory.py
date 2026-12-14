@@ -7,7 +7,7 @@ change. Ingredient suggestions come from a catalogue shared by all users.
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from .ingredient_service import list_ingredient_names
+from .ingredient_service import group_inventory_items, list_ingredient_names
 from .inventory_service import add_inventory_item, list_inventory_items, remove_inventory_item
 
 
@@ -17,9 +17,13 @@ inventory_blueprint = Blueprint("inventory", __name__)
 @inventory_blueprint.route("/inventory")
 @login_required
 def inventory_list():
-    """Show the logged-in user's ingredients from A to Z, with a form to add more."""
+    """Show the logged-in user's ingredients grouped by catalogue category."""
     items = list_inventory_items(current_user.id)
-    return render_template("inventory.html", items=items, ingredient_options=list_ingredient_names())
+    return render_template(
+        "inventory.html",
+        groups=group_inventory_items(items),
+        ingredient_options=list_ingredient_names(),
+    )
 
 
 @inventory_blueprint.route("/inventory", methods=["POST"])

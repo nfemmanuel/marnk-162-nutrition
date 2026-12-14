@@ -10,6 +10,7 @@ import unittest
 from app_flask.nutrition import create_app
 from app_flask.nutrition.db import db
 from app_flask.nutrition.inventory_service import add_inventory_item, list_inventory_items
+from app_flask.nutrition.models import Ingredient
 from app_flask.nutrition.user_service import create_user
 
 
@@ -64,6 +65,36 @@ class InventoryPageTest(unittest.TestCase):
         page = self.client.get("/inventory")
 
         self.assertIn(b"Nothing to cook with?", page.data)
+        for category in (
+            b"Spices", b"Meat", b"Dairy", b"Fruits", b"Vegetables",
+            b"Fish", b"Grains", b"Legumes", b"Fats, nuts, and seeds", b"Other",
+        ):
+            self.assertNotIn(b"<h3>" + category + b"</h3>", page.data)
+
+    def test_page_groups_and_sorts_inventory_items(self):
+        """Catalogue items follow category order and sort by name within a category."""
+        for name, category in (
+            ("chicken", "Meat"),
+            ("beef", "Meat"),
+            ("zucchini", "Vegetables"),
+            ("carrots", "Vegetables"),
+            ("apples", "Fruits"),
+        ):
+            db.session.add(Ingredient(name=name, category=category))
+            add_inventory_item(self.ana, name)
+        add_inventory_item(self.ana, "mystery item")
+
+        page = self.client.get("/inventory")
+        text = page.get_data(as_text=True)
+        meat_section = text.split("<h3>Meat</h3>", 1)[1].split("<h3>Fruits</h3>", 1)[0]
+        vegetable_section = text.split("<h3>Vegetables</h3>", 1)[1].split("<h3>Other</h3>", 1)[0]
+
+        self.assertLess(text.index("<h3>Meat</h3>"), text.index("<h3>Fruits</h3>"))
+        self.assertLess(text.index("<h3>Fruits</h3>"), text.index("<h3>Vegetables</h3>"))
+        self.assertLess(text.index("<h3>Vegetables</h3>"), text.index("<h3>Other</h3>"))
+        self.assertLess(meat_section.index("beef"), meat_section.index("chicken"))
+        self.assertLess(vegetable_section.index("carrots"), vegetable_section.index("zucchini"))
+        self.assertIn("mystery item", text.split("<h3>Other</h3>", 1)[1])
 
     def test_find_recipes_link(self):
         """Find recipes opens the search that uses the logged-in user's kitchen."""
