@@ -116,6 +116,7 @@ class Ingredient(db.Model):
 
     name = db.Column(db.String(120), primary_key=True)
     fdc_id = db.Column(db.Integer, db.ForeignKey("foods.fdc_id"))
+    category = db.Column(db.String(32))
 
 
 class SavedRecipe(db.Model):
