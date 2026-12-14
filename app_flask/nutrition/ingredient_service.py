@@ -18,9 +18,13 @@ def ingredient_categories():
     return dict(db.session.execute(query).all())
 
 
-def list_ingredient_names():
-    """Return ingredient names in alphabetical order."""
-    return db.session.scalars(db.select(Ingredient.name).order_by(Ingredient.name)).all()
+def group_inventory_items(items, categories):
+    """Keep the kitchen's alphabetical order within each nonempty picker category."""
+    groups = {category: [] for category in (*CATEGORIES, "Other")}
+    for item in items:
+        category = categories.get(item.name)
+        groups.get(category, groups["Other"]).append(item)
+    return {category: rows for category, rows in groups.items() if rows}
 
 
 def ingredient_emojis(names):
