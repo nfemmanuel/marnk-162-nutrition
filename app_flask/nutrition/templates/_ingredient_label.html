@@ -1,0 +1,4 @@
+{% macro ingredient_label(name, emojis) -%}
+  {%- set emoji = emojis.get(name | trim | lower) -%}
+  {% if emoji %}<span aria-hidden="true">{{ emoji }}</span> {% endif %}{{ name }}
+{%- endmacro %}
