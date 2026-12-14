@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_ingredient_label.html" import ingredient_label %}
 
 {% block title %}What can I cook{% endblock %}
 
@@ -18,14 +19,21 @@
     {% if ingredient_options %}
       <details{% if picked %} open{% endif %}>
         <summary>Pick ingredients from a list</summary>
-        <div class="ingredient-options">
-          {% for name in ingredient_options %}
-            <label>
-              <input type="checkbox" name="picked" value="{{ name }}"{% if name in picked %} checked{% endif %}>
-              {{ name }}
-            </label>
+        <fieldset class="ingredient-picker">
+          <legend>Filter by category</legend>
+          {% for category in ("All",) + categories %}
+            <input type="radio" name="category" id="filter-{{ loop.index }}" value="{{ category }}"{% if loop.first %} checked{% endif %}>
+            <label for="filter-{{ loop.index }}">{{ category }}</label>
           {% endfor %}
-        </div>
+          <div class="ingredient-options">
+            {% for name, category in ingredient_options.items() %}
+              <label data-category="{{ category }}">
+                <input type="checkbox" name="picked" value="{{ name }}"{% if name in picked %} checked{% endif %}>
+                {{ ingredient_label(name, emojis) }}
+              </label>
+            {% endfor %}
+          </div>
+        </fieldset>
       </details>
     {% endif %}
     <button type="submit">Find recipes</button>
@@ -35,16 +43,15 @@
     <p>{{ empty_message }}</p>
   {% elif results is not none %}
     <h3 class="results-heading">{% if results %}Look what you can make.{% else %}We're a few ingredients short.{% endif %}</h3>
-    {% if have %}<p>We read: {{ have | join(", ") }}</p>{% endif %}
+    {% if have %}
+      <p>We read: {% for name in have %}{{ ingredient_label(name, emojis) }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+    {% endif %}
     {% if unknown %}<p>We couldn't read: {{ unknown | join(", ") }}. Try another name for it.</p>{% endif %}
     {% if results %}
       {% for result in results %}
         {% set recipe = result.recipe %}
         <article>
-          {% if recipe.image_url %}
-            <img class="recipe-thumbnail" src="{{ recipe.image_url }}" alt="" loading="lazy">
-          {% endif %}
-          <h3><a href="{{ url_for('recipes.detail', recipe_id=recipe.id, ingredients=have) }}">{{ recipe.name }}</a></h3>
+          <h3><a href="{{ url_for('recipes.detail', recipe_id=recipe.id) }}">{{ recipe.name }}</a></h3>
           {% if result.missing %}
             <p class="still-needed">Still needed: {{ result.missing | join(", ") }}</p>
           {% else %}

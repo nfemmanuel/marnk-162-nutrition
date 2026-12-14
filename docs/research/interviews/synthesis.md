@@ -51,7 +51,7 @@ Time and effort is the biggest signal (P2, P4, P6, P7). Our recipes carry no coo
 
 ## Gaps
 
-- Ransith's two interviews (NUT-19) and Karolina's second (NUT-16) are not in. Verdicts could change.
+- Karolina's second interview (NUT-16) is not in. Verdicts could change.
 - Seven interviews is a small sample. Most guesses have four to six answers.
 - Evidence differs in depth. P3 and P4 are transcripts. P1, P2 and P5 are the interviewer's notes. P6 and P7 are short forms.
 - P1, P2 and P5 are not scored on several guesses, and P2's budget label is a guess.

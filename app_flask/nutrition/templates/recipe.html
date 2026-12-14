@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_ingredient_label.html" import ingredient_label %}
 
 {% block title %}{{ recipe.name }}{% endblock %}
 
@@ -6,29 +7,16 @@
 <main>
   <a href="{{ url_for('cook.cook') }}">Back to recipe search</a>
   <h2>{{ recipe.name }}</h2>
-  {% if recipe.image_url %}
-    <img class="recipe-image" src="{{ recipe.image_url }}" alt="{{ recipe.name }}" loading="lazy">
-  {% endif %}
-  {% set source_link = recipe.source_link or ("https://www.themealdb.com/meal/" ~ recipe.source_id) %}
-  <p class="recipe-source">Source: <a href="{{ source_link }}">{% if recipe.source_link %}Original recipe{% else %}TheMealDB{% endif %}</a></p>
   {% include "_save_button.html" %}
 
   <section>
     <h3>Ingredients</h3>
     <ul>
       {% for ingredient in recipe.ingredients %}
-        <li>
-          {% if missing_names is not none %}
-            {% if ingredient.name|trim|lower in missing_names %}
-              <span class="ingredient-status missing"><span aria-hidden="true">✗</span><span class="visually-hidden">missing</span></span>
-            {% else %}
-              <span class="ingredient-status have"><span aria-hidden="true">✓</span><span class="visually-hidden">have</span></span>
-            {% endif %}
-          {% endif %}
-          {{ ingredient.amount }} {{ ingredient.name }}
-        </li>
+        <li>{{ ingredient.amount }} {{ ingredient_label(ingredient.name, emojis) }}</li>
       {% endfor %}
     </ul>
+    {% include "_to_buy_button.html" %}
   </section>
 
   <section>

@@ -19,13 +19,7 @@ from app_flask.nutrition.user_service import create_user
 
 def add_recipe(name, ingredient):
     """Store a recipe with this name and one ingredient, and return its ID."""
-    recipe = Recipe(
-        name=name,
-        source="test",
-        source_id=name,
-        source_url="",
-        image_url="https://example.com/recipe.jpg",
-    )
+    recipe = Recipe(name=name, source="test", source_id=name, source_url="")
     recipe.ingredients.append(RecipeIngredient(name=ingredient, amount="2"))
     db.session.add(recipe)
     db.session.commit()
