@@ -79,10 +79,8 @@ Then open http://localhost:8000. The container listens on 5000, and Compose maps
 
 ## Deploy
 
-The testing deployment is hosted on PythonAnywhere's free tier. Until the home
-page is merged, open the registration page directly:
-
-https://muya123.pythonanywhere.com/register
+The live app is hosted on PythonAnywhere's free tier at
+https://muya123.pythonanywhere.com/.
 
 The live deployment has been verified with all 40 starter recipes and their
 ingredient data loaded.
