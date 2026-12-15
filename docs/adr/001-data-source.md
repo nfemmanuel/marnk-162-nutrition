@@ -1,6 +1,6 @@
 # ADR-001: Nutrition and recipe data sources
 
-**Status:** Proposed. Awaiting team agreement and a reviewed PR.
+**Status:** Accepted (reviewed and merged in [#57](https://github.com/nfemmanuel/nut/pull/57) on 2026-12-03, which closed [#13](https://github.com/nfemmanuel/nut/issues/13))
 
 **Date:** 2026-11-16
 
@@ -125,4 +125,4 @@ Our own search page still puts ingredients in the URL. A shared link exposes the
 - We own the work of maintaining ingredient mappings, useful quantity conversions and source records. The current small catalogue and incomplete totals are real limits, especially for user recipes.
 - User submissions can grow independently of TheMealDB, while sharing the existing nutrition calculation code. Ownership, schema changes and safe incremental seeding must land before real user recipes are stored.
 - Public sharing, wider distribution and new external sources require the relevant reuse conditions to be checked. Our existing source selections do not grant permission to copy arbitrary recipe sites.
-- Accepting this ADR records the architecture, not completion of every follow-up. Before closing NUT-24, record team agreement, change Status to Accepted with the agreement date, and merge `docs/adr/001-data-source.md` through a reviewed PR for [#13](https://github.com/nfemmanuel/marnk-162-nutrition/issues/13). The PR should say `Closes #13`.
+- Accepting this ADR records the architecture, not completion of every follow-up.

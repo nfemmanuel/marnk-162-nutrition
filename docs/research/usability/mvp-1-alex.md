@@ -74,7 +74,7 @@ After the tasks: would you use it, and what would you add?
 | Finding | Seen in | Change | Ticket |
 |---|---|---|---|
 | Ordinary fridge lists find no recipes | T2 | Show the closest recipes even when more than 2 are missing (sorted by fewest missing), and/or seed more recipes | NUT-53 (#95) |
-| Purpose unclear; "What can I cook?" misread | T1, T2 | One line on the home page saying what the app does, and clearer wording for the link and page title | TODO (new ticket) |
-| Typing ingredients is slow | T1 | Suggest names from the `ingredients` table while typing, or a pick list of common items | TODO (new ticket) |
+| Purpose unclear; "What can I cook?" misread | T1, T2 | One line on the home page saying what the app does, and clearer wording for the link and page title | NUT-67 (#125) |
+| Typing ingredients is slow | T1 | Suggest names from the `ingredients` table while typing, or a pick list of common items | NUT-59 (#102) |
 | No cooking steps, source or picture | T1 | Show steps, the source link and the photo | NUT-49 (Full recipes) |
 | "Why not just ask ChatGPT?" | T2 | Bring to standup: what does the app do that a chat can't (saved kitchen, saved recipes)? | Standup |
